@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { ModerationService } from '@services/community/moderation.service';
@@ -28,11 +29,16 @@ import {
 })
 export class CommunityModerationComponent implements OnInit {
   private readonly api = inject(ModerationService);
+  private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
   readonly tab = signal<'cases' | 'rules'>('cases');
   readonly cases = signal<ModerationCase[]>([]);
   readonly rules = signal<ModerationRule[]>([]);
   readonly selected = signal<ModerationCase | null>(null);
+
+  openDetail(c: ModerationCase): void {
+    void this.router.navigate(['/admin/moderation', c.id]);
+  }
   readonly draft = signal<ModerationRule | null>(null);
   readonly busy = signal(false);
   readonly error = signal('');
@@ -44,7 +50,10 @@ export class CommunityModerationComponent implements OnInit {
   decision: ModerationStatus = 'VISIBLE';
   testText = '';
   testScope = 'POST';
-  query = signal('');
+  readonly query = signal('');
+  readonly pageSize = signal(10);
+  readonly pageSizeOptions = [10, 20, 30] as const;
+  readonly localPage = signal(0);
   readonly filtered = computed(() =>
     this.cases().filter((c) =>
       [c.authorName, c.reason, c.targetType]
@@ -53,6 +62,21 @@ export class CommunityModerationComponent implements OnInit {
         .includes(this.query().toLocaleLowerCase('vi')),
     ),
   );
+  readonly totalLocalPages = computed(() =>
+    Math.max(1, Math.ceil(this.filtered().length / this.pageSize())),
+  );
+  readonly pagedCases = computed(() => {
+    const start = this.localPage() * this.pageSize();
+    return this.filtered().slice(start, start + this.pageSize());
+  });
+  readonly localPageNumbers = computed(() => {
+    const total = this.totalLocalPages();
+    const maxVisible = 5;
+    if (total <= maxVisible) return Array.from({ length: total }, (_, i) => i);
+    let start = Math.max(0, this.localPage() - Math.floor(maxVisible / 2));
+    if (start + maxVisible > total) start = total - maxVisible;
+    return Array.from({ length: maxVisible }, (_, i) => start + i);
+  });
   readonly typeLabels: Record<string, string> = {
     POST: 'Bài viết',
     POST_COMMENT: 'Bình luận',
@@ -71,7 +95,10 @@ export class CommunityModerationComponent implements OnInit {
       .cases(this.resolved, this.page)
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
-        next: (r) => this.cases.set(r),
+        next: (r) => {
+          this.cases.set(r);
+          this.localPage.set(0);
+        },
         error: (e) => this.error.set(e.error?.message || 'Không tải được hàng đợi kiểm duyệt.'),
       });
   }

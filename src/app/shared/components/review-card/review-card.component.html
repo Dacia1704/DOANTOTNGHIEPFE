@@ -46,8 +46,17 @@
       @if (r.hiddenAt) {
         <small>{{ r.hiddenAt | date: 'HH:mm · dd/MM/yyyy' }}</small>
       }
-      @if (r.hiddenBy) {
-        <small>Người kiểm duyệt: {{ r.hiddenBy }}</small>
+      @if (r.hiddenByName || r.hiddenBy) {
+        <small
+          >Người kiểm duyệt:
+          <a
+            class="moderator-link"
+            [href]="moderatorUrl(r)"
+            target="_blank"
+            rel="noopener noreferrer"
+            >{{ r.hiddenByName || 'Quản trị viên' }} ↗</a
+          ></small
+        >
       }
     </div>
   }

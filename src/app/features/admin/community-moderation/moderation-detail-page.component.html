@@ -1,0 +1,135 @@
+<section class="detail-page" [attr.aria-busy]="loading()">
+  <a class="back-link" routerLink="/admin/moderation">
+    <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+    Quay lại kiểm duyệt cộng đồng
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">An toàn &amp; tin cậy</p>
+      <h1>Chi tiết hồ sơ kiểm duyệt</h1>
+      <p class="description">Xem toàn bộ ngữ cảnh, nội dung gốc và xử lý trạng thái hiển thị.</p>
+    </div>
+    <button class="refresh-btn" [disabled]="loading() || busy()" (click)="load()">
+      <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+      Tải lại
+    </button>
+  </header>
+
+  @if (success()) {
+    <p class="notice success" role="status">{{ success() }}</p>
+  }
+  @if (actionError()) {
+    <p class="notice error" role="alert">{{ actionError() }}</p>
+  }
+  @if (error()) {
+    <div class="notice error" role="alert">
+      {{ error() }}
+      <button (click)="load()">Thử lại</button>
+    </div>
+  }
+
+  @if (loading() && !item()) {
+    <div class="panel empty" role="status">Đang tải chi tiết hồ sơ kiểm duyệt…</div>
+  }
+
+  @if (item(); as c) {
+    <div class="detail-layout">
+      <div class="cards">
+        <section class="panel">
+          <h2>Thông tin vụ việc</h2>
+          <dl>
+            <div>
+              <dt>Loại nội dung</dt>
+              <dd>{{ targetLabels[c.targetType] || c.targetType }}</dd>
+            </div>
+            <div>
+              <dt>Tác giả</dt>
+              <dd>{{ c.authorName || 'Chưa rõ' }}</dd>
+            </div>
+            <div>
+              <dt>Nguồn phát hiện</dt>
+              <dd>{{ sourceLabels[c.source] || c.source }}</dd>
+            </div>
+            <div>
+              <dt>Phiên bản nội dung</dt>
+              <dd>v{{ c.contentVersion }}</dd>
+            </div>
+            <div>
+              <dt>Thời gian ghi nhận</dt>
+              <dd>{{ c.createdAt ? (c.createdAt | date: 'HH:mm · dd/MM/yyyy') : '—' }}</dd>
+            </div>
+          </dl>
+
+          @if (c.targetType === 'POST') {
+            <a class="inline-link" [routerLink]="['/community/posts', c.targetId]" target="_blank">
+              Mở bài viết trong cộng đồng
+              <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
+            </a>
+          }
+        </section>
+
+        <section class="panel">
+          <h2>Lý do kiểm duyệt</h2>
+          <p class="copy">{{ c.reason || 'Không có lý do chi tiết.' }}</p>
+
+          <h3>Nội dung gốc tại thời điểm kiểm duyệt (Snapshot)</h3>
+          <pre class="snapshot-box">{{ c.snapshot || 'Không có dữ liệu snapshot.' }}</pre>
+        </section>
+      </div>
+
+      <aside class="side-column">
+        <div class="status-banner" [attr.data-status]="c.status">
+          <span class="material-symbols-outlined" aria-hidden="true">
+            {{ c.resolved ? 'verified_user' : 'gavel' }}
+          </span>
+          <div class="banner-text">
+            <div class="badges">
+              <span class="badge" [attr.data-status]="c.status">{{ statusLabels[c.status] }}</span>
+              <span class="badge" [attr.data-resolved]="c.resolved">
+                {{ c.resolved ? 'Đã xử lý' : 'Chờ xử lý' }}
+              </span>
+            </div>
+            <p>
+              {{
+                c.resolved
+                  ? 'Vụ việc đã có quyết định xử lý. Bạn vẫn có thể điều chỉnh lại trạng thái nếu cần.'
+                  : 'Nội dung đang chờ quản trị viên xem xét và đưa ra quyết định.'
+              }}
+            </p>
+          </div>
+        </div>
+
+        <section class="panel">
+          <h2>Quyết định xử lý</h2>
+        <form (ngSubmit)="submitDecision()">
+          <label class="field">
+            <span>Trạng thái áp dụng</span>
+            <select name="decisionStatus" [(ngModel)]="decisionStatus" [disabled]="busy()">
+              <option value="VISIBLE">Hiển thị bình thường</option>
+              <option value="RESTRICTED">Hạn chế hiển thị</option>
+              <option value="HIDDEN">Ẩn nội dung</option>
+              <option value="PENDING">Giữ chờ duyệt</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Lý do / ghi chú quyết định</span>
+            <textarea
+              name="decisionReason"
+              rows="4"
+              [(ngModel)]="decisionReason"
+              [disabled]="busy()"
+              placeholder="Nhập lý do duyệt, hạn chế hoặc ẩn nội dung..."
+            ></textarea>
+          </label>
+
+          <button type="submit" class="primary full-width" [disabled]="busy()">
+            {{ busy() ? 'Đang xử lý…' : 'Lưu quyết định' }}
+          </button>
+        </form>
+        </section>
+      </aside>
+    </div>
+  }
+</section>

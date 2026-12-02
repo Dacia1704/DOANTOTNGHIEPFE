@@ -120,15 +120,41 @@ export interface ActiveBoost {
   remainingLowPrioritySlots: number;
   allocations: BoostAllocation[];
 }
+export interface ListingPropertyRoom {
+  id: string;
+  roomNumber: string;
+  floorNumber?: number | null;
+  roomTypeName?: string | null;
+  price?: number | null;
+  electricityPrice?: number | null;
+  waterPrice?: number | null;
+  serviceFee?: number | null;
+  defaultDeposit?: number | null;
+  areaM2?: number | null;
+  maxOccupants?: number | null;
+  rentalStatus?: string | null;
+  bookingAvailability?: string | null;
+  amenities?: Array<{ id: string; name: string; icon?: string }>;
+  images?: Array<{ id: string; url: string; sortOrder?: number }>;
+}
 export interface Listing {
   initialReview?: boolean;
   boostAllocation?: BoostAllocation | null;
+  rentalMode?: 'WHOLE_PROPERTY' | 'PER_ROOM' | string;
   property?: {
+    id?: string;
+    name?: string;
+    propertyTypeName?: string;
+    rentalMode?: string;
+    totalFloors?: number | null;
     latitude?: number | null;
     longitude?: number | null;
     addressLine?: string;
     wardName?: string;
     provinceName?: string;
+    amenities?: Array<{ id: string; name: string; icon?: string }>;
+    images?: Array<{ id: string; url: string; sortOrder?: number }>;
+    rooms?: ListingPropertyRoom[];
   };
   landlordName?: string;
   propertyName?: string;

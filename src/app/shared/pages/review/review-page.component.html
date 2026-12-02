@@ -35,36 +35,92 @@
       >
     </div>
   }
-  <nav class="tabs" aria-label="Loại đánh giá">
-    @for (t of types; track t) {
-      <button [attr.aria-pressed]="type() === t" (click)="filter(t)">
-        {{
-          owner
-            ? t === 'TENANT'
-              ? 'Đã đánh giá người thuê'
-              : 'Nhận được · ' + labels[t]
-            : !admin && t === 'TENANT'
-              ? 'Đánh giá về tôi'
-              : labels[t]
-        }}
-      </button>
+  <div class="review-controls">
+    @if (!admin || !targetId()) {
+      <nav class="tabs" aria-label="Loại đánh giá">
+        @for (t of types; track t) {
+          <button [attr.aria-pressed]="type() === t" (click)="filter(t)">
+            {{
+              owner
+                ? t === 'TENANT'
+                  ? 'Đã đánh giá người thuê'
+                  : 'Nhận được · ' + labels[t]
+                : !admin && t === 'TENANT'
+                  ? 'Đánh giá về tôi'
+                  : labels[t]
+            }}
+          </button>
+        }
+      </nav>
+    } @else {
+      <div class="target-detail-bar" style="margin-bottom: 0">
+        <button type="button" class="back-target-btn" (click)="backToTargets()">
+          <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+          Danh sách {{ labels[type()] }}
+        </button>
+        <span class="target-detail-title">{{ selectedTargetName() }}</span>
+      </div>
     }
-  </nav>
-  @if (admin) {
-    <div class="filters">
-      <label
-        >Trạng thái hiển thị<select [ngModel]="hidden()" (ngModelChange)="filter(type(), $event)">
-          <option value="">Tất cả đánh giá</option>
-          <option value="false">Đang hiển thị</option>
-          <option value="true">Đã ẩn</option>
-        </select></label
-      >
-    </div>
-  }
+    @if (admin) {
+      <div class="filters review-status-filter">
+        <label
+          ><span>Trạng thái hiển thị</span
+          ><select [ngModel]="hidden()" (ngModelChange)="filter(type(), $event)">
+            <option value="">Tất cả đánh giá</option>
+            <option value="false">Đang hiển thị</option>
+            <option value="true">Đã ẩn</option>
+          </select></label
+        >
+      </div>
+    }
+  </div>
   @if (success()) {
     <p class="notice success" role="status">{{ success() }}</p>
   }
-  @if (admin) {
+  @if (admin && !targetId()) {
+    <app-management-table
+      [rows]="pagedTargetSummaries()"
+      [columns]="targetColumns"
+      [rowKey]="targetRowKey"
+      [caption]="'Danh sách ' + labels[type()]"
+      [loading]="loading()"
+      [error]="error()"
+      emptyMessage="Chưa có đánh giá phù hợp"
+      [pagination]="targetPagination()"
+      [pageSize]="size()"
+      (pageSizeChange)="size.set($event); page.set(0)"
+      (pageChange)="page.set($event)"
+      (rowDblClick)="openTarget($event)"
+      (retry)="load()"
+    >
+      <ng-template [appTableCell]="pagedTargetSummaries()" column="target" let-t>
+        <div class="cell-content">
+          @if (t.targetId) {
+            <button type="button" class="target-link" (click)="openTarget(t)">
+              {{ t.targetName }}
+            </button>
+          } @else {
+            <strong class="cell-title">{{ t.targetName }}</strong>
+          }
+          @if (t.propertyName && t.propertyName !== t.targetName) {
+            <span class="cell-subtext">{{ t.propertyName }}</span>
+          }
+        </div>
+      </ng-template>
+      <ng-template [appTableCell]="pagedTargetSummaries()" column="count" let-t>
+        <strong>{{ t.reviewCount }}</strong> đánh giá
+        @if (t.hiddenCount > 0) {
+          <span class="cell-subtext">({{ t.hiddenCount }} đã ẩn)</span>
+        }
+      </ng-template>
+      <ng-template [appTableCell]="pagedTargetSummaries()" column="rating" let-t>
+        <span class="rating-pill">{{ t.avgRating.toFixed(1) }} ★</span>
+      </ng-template>
+      <ng-template [appTableCell]="pagedTargetSummaries()" column="latest" let-t>
+        {{ t.latestAt | date: 'dd/MM/yyyy HH:mm' }}
+      </ng-template>
+    </app-management-table>
+  } @else if (admin && targetId()) {
     <app-management-table
       [rows]="items()"
       [columns]="columns"
@@ -82,10 +138,21 @@
       <ng-template [appTableCell]="items()" column="review" let-r
         ><div class="cell-content"><app-review-card [review]="r" [moderation]="true" /></div
       ></ng-template>
-      <ng-template [appTableCell]="items()" column="context" let-r
-        ><strong>{{ r.targetName || labels[r.type] }}</strong>
-        <a [routerLink]="['/hop-dong', r.agreementId]">Xem hợp đồng</a></ng-template
-      >
+      <ng-template [appTableCell]="items()" column="context" let-r>
+        <div class="context-cell">
+          <strong>{{ r.targetName || labels[r.type] }}</strong>
+          @if (r.agreementId) {
+            <a
+              class="context-link"
+              [href]="'/hop-dong/' + r.agreementId"
+              target="_blank"
+              rel="noopener noreferrer"
+              (click)="$event.stopPropagation()"
+              >Xem hợp đồng ↗</a
+            >
+          }
+        </div>
+      </ng-template>
       <ng-template [appTableCell]="items()" column="status" let-r
         ><span class="badge" [class.hidden]="r.hidden" [class.visible]="!r.hidden">{{
           r.hidden ? 'Đã ẩn' : 'Đang hiển thị'

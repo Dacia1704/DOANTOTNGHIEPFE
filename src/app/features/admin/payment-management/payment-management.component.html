@@ -21,6 +21,7 @@
     [pageSize]="pageSize()"
     (pageChange)="load($event)"
     (pageSizeChange)="changePageSize($event)"
+    (rowDblClick)="openDetail($event)"
     (retry)="load()"
     [emptyMessage]="tab() === 'review' ? 'Không có giao dịch cần kiểm tra' : 'Chưa có giao dịch'"
   >
@@ -71,6 +72,16 @@
         ><button type="reset">Xóa bộ lọc</button>
       </form>
     </div>
+    <ng-template [appTableCell]="items()" column="order" let-payment>
+      <a
+        class="cell-link"
+        [href]="'/admin/payments/' + payment.id + '?tab=' + tab()"
+        target="_blank"
+        rel="noopener noreferrer"
+        (click)="$event.stopPropagation()"
+        >{{ payment.merchantOrderId }}</a
+      >
+    </ng-template>
     <ng-template [appTableCell]="items()" column="amount" let-payment
       ><strong>{{
         payment.amount | currency: 'VND' : 'symbol' : '1.0-2' : 'vi'
@@ -89,14 +100,6 @@
           {{ ui.label(payment.reviewReason || 'Mở chi tiết để đối chiếu giao dịch.') }}
         </p>
       }
-    </ng-template>
-    <ng-template [appTableCell]="items()" column="actions" let-payment>
-      <a
-        class="button"
-        [routerLink]="['/admin/payments', payment.id]"
-        [queryParams]="{ tab: tab() }"
-        >{{ payment.requiresReview ? 'Chi tiết / kiểm tra VNPay' : 'Chi tiết / hóa đơn' }}</a
-      >
     </ng-template>
   </app-management-table>
 </section>

@@ -42,19 +42,17 @@
 
     <!-- Right actions -->
     <div class="site-header__actions">
-      <button
-        type="button"
-        class="site-header__cta"
-        [attr.aria-label]="isLandlord ? 'Đăng tin phòng mới' : 'Tạo hợp đồng'"
-        (click)="postListing()"
-      >
-        <span class="material-symbols-outlined">add_circle</span>
-        @if (isLandlord) {
+      @if (isLandlord) {
+        <button
+          type="button"
+          class="site-header__cta"
+          aria-label="Đăng tin phòng mới"
+          (click)="postListing()"
+        >
+          <span class="material-symbols-outlined">add_circle</span>
           <span>Đăng tin phòng mới</span>
-        } @else {
-          <span>Tạo hợp đồng</span>
-        }
-      </button>
+        </button>
+      }
 
       @if (isLoggedIn()) { <app-notification-center /> }
 

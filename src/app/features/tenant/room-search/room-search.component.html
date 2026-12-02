@@ -58,32 +58,148 @@
         </fieldset>
         <fieldset>
           <legend>
+            <span class="material-symbols-outlined" aria-hidden="true">room_service</span>Tiện ích
+            cần có
+          </legend>
+          <details class="amenity-dropdown">
+            <summary class="amenity-dropdown__trigger">
+              <span class="amenity-dropdown__label">
+                {{
+                  form.controls.amenityNames.value.length
+                    ? form.controls.amenityNames.value.join(', ')
+                    : 'Tất cả tiện ích'
+                }}
+              </span>
+              <span class="material-symbols-outlined amenity-dropdown__chevron" aria-hidden="true"
+                >expand_more</span
+              >
+            </summary>
+            <div class="amenity-dropdown__menu">
+              <input
+                type="search"
+                class="dropdown-search"
+                [value]="amenitySearch()"
+                (input)="amenitySearch.set($any($event.target).value)"
+                placeholder="Tìm tiện ích…"
+                aria-label="Tìm tiện ích"
+              />
+              <div class="amenity-list">
+                @for (amenity of filteredAmenities(); track amenity.id) {
+                  <label class="check-option"
+                    ><input
+                      type="checkbox"
+                      [checked]="form.controls.amenityNames.value.includes(amenity.name)"
+                      (change)="toggleAmenity(amenity.name, $any($event.target).checked)"
+                    /><span>{{ amenity.name }}</span></label
+                  >
+                } @empty {
+                  <p class="field-note">Không tìm thấy tiện ích phù hợp.</p>
+                }
+              </div>
+              <p class="field-note">
+                Phòng phải có đủ các tiện ích đã chọn; tính cả tiện ích dùng chung của cơ sở.
+              </p>
+            </div>
+          </details>
+        </fieldset>
+        <fieldset>
+          <legend>
             <span class="material-symbols-outlined" aria-hidden="true">location_on</span>Khu vực
           </legend>
-          <label
-            >Tỉnh / thành phố<select formControlName="provinceId">
-              <option value="">Tất cả tỉnh / thành phố</option>
-              @for (province of provinces(); track province.id) {
-                <option [value]="province.id">{{ province.name }}</option>
-              }
-            </select></label
-          >
-          <label
-            >Phường / xã<select formControlName="wardId">
-              <option value="">
-                {{
-                  wardsLoading()
-                    ? 'Đang tải phường / xã…'
-                    : form.controls.provinceId.value
-                      ? 'Tất cả phường / xã'
-                      : 'Chọn tỉnh / thành trước'
-                }}
-              </option>
-              @for (ward of wards(); track ward.id) {
-                <option [value]="ward.id">{{ ward.name }}</option>
-              }
-            </select></label
-          >
+          <div class="dropdown-field">
+            <span class="dropdown-field__label">Tỉnh / thành phố</span>
+            <details #provinceDrop class="amenity-dropdown">
+              <summary class="amenity-dropdown__trigger">
+                <span class="amenity-dropdown__label">{{ selectedProvinceLabel() }}</span>
+                <span class="material-symbols-outlined amenity-dropdown__chevron" aria-hidden="true"
+                  >expand_more</span
+                >
+              </summary>
+              <div class="amenity-dropdown__menu">
+                <input
+                  type="search"
+                  class="dropdown-search"
+                  [value]="provinceSearch()"
+                  (input)="provinceSearch.set($any($event.target).value)"
+                  placeholder="Tìm tỉnh / thành phố…"
+                  aria-label="Tìm tỉnh / thành phố"
+                />
+                <div class="dropdown-options" role="listbox">
+                  <button
+                    type="button"
+                    class="dropdown-option"
+                    [class.is-selected]="!form.controls.provinceId.value"
+                    (click)="selectDropdownOption('provinceId', '', provinceDrop)"
+                  >
+                    Tất cả tỉnh / thành phố
+                  </button>
+                  @for (province of filteredProvinces(); track province.id) {
+                    <button
+                      type="button"
+                      class="dropdown-option"
+                      [class.is-selected]="form.controls.provinceId.value === province.id"
+                      (click)="selectDropdownOption('provinceId', province.id, provinceDrop)"
+                    >
+                      {{ province.name }}
+                    </button>
+                  } @empty {
+                    <p class="field-note">Không tìm thấy tỉnh / thành phố.</p>
+                  }
+                </div>
+              </div>
+            </details>
+          </div>
+          <div class="dropdown-field">
+            <span class="dropdown-field__label">Phường / xã</span>
+            <details #wardDrop class="amenity-dropdown">
+              <summary class="amenity-dropdown__trigger">
+                <span class="amenity-dropdown__label">{{ selectedWardLabel() }}</span>
+                <span class="material-symbols-outlined amenity-dropdown__chevron" aria-hidden="true"
+                  >expand_more</span
+                >
+              </summary>
+              <div class="amenity-dropdown__menu">
+                <input
+                  type="search"
+                  class="dropdown-search"
+                  [value]="wardSearch()"
+                  (input)="wardSearch.set($any($event.target).value)"
+                  placeholder="Tìm phường / xã…"
+                  aria-label="Tìm phường / xã"
+                />
+                <div class="dropdown-options" role="listbox">
+                  <button
+                    type="button"
+                    class="dropdown-option"
+                    [class.is-selected]="!form.controls.wardId.value"
+                    (click)="selectDropdownOption('wardId', '', wardDrop)"
+                  >
+                    {{
+                      wardsLoading()
+                        ? 'Đang tải phường / xã…'
+                        : form.controls.provinceId.value
+                          ? 'Tất cả phường / xã'
+                          : 'Chọn tỉnh / thành trước'
+                    }}
+                  </button>
+                  @for (ward of filteredWards(); track ward.id) {
+                    <button
+                      type="button"
+                      class="dropdown-option"
+                      [class.is-selected]="form.controls.wardId.value === ward.id"
+                      (click)="selectDropdownOption('wardId', ward.id, wardDrop)"
+                    >
+                      {{ ward.name }}
+                    </button>
+                  } @empty {
+                    @if (form.controls.provinceId.value && !wardsLoading()) {
+                      <p class="field-note">Không tìm thấy phường / xã.</p>
+                    }
+                  }
+                </div>
+              </div>
+            </details>
+          </div>
           @if (wardError()) {
             <p class="field-error" role="alert">
               {{ wardError()
@@ -207,22 +323,92 @@
               <option value="WHOLE">Thuê nguyên căn / nhà</option>
             </select></label
           >
-          <label
-            >Loại cơ sở<select formControlName="propertyTypeId">
-              <option value="">Tất cả loại cơ sở</option>
-              @for (type of propertyTypes(); track type.id) {
-                <option [value]="type.id">{{ type.name }}</option>
-              }
-            </select></label
-          >
-          <label
-            >Loại phòng<select formControlName="roomTypeName">
-              <option value="">Tất cả loại phòng</option>
-              @for (type of typeOptions(); track type.id) {
-                <option [value]="type.name">{{ type.label }}</option>
-              }
-            </select></label
-          >
+          <div class="dropdown-field">
+            <span class="dropdown-field__label">Loại cơ sở</span>
+            <details #propertyTypeDrop class="amenity-dropdown">
+              <summary class="amenity-dropdown__trigger">
+                <span class="amenity-dropdown__label">{{ selectedPropertyTypeLabel() }}</span>
+                <span class="material-symbols-outlined amenity-dropdown__chevron" aria-hidden="true"
+                  >expand_more</span
+                >
+              </summary>
+              <div class="amenity-dropdown__menu">
+                <input
+                  type="search"
+                  class="dropdown-search"
+                  [value]="propertyTypeSearch()"
+                  (input)="propertyTypeSearch.set($any($event.target).value)"
+                  placeholder="Tìm loại cơ sở…"
+                  aria-label="Tìm loại cơ sở"
+                />
+                <div class="dropdown-options" role="listbox">
+                  <button
+                    type="button"
+                    class="dropdown-option"
+                    [class.is-selected]="!form.controls.propertyTypeId.value"
+                    (click)="selectDropdownOption('propertyTypeId', '', propertyTypeDrop)"
+                  >
+                    Tất cả loại cơ sở
+                  </button>
+                  @for (type of filteredPropertyTypes(); track type.id) {
+                    <button
+                      type="button"
+                      class="dropdown-option"
+                      [class.is-selected]="form.controls.propertyTypeId.value === type.id"
+                      (click)="selectDropdownOption('propertyTypeId', type.id, propertyTypeDrop)"
+                    >
+                      {{ type.name }}
+                    </button>
+                  } @empty {
+                    <p class="field-note">Không tìm thấy loại cơ sở.</p>
+                  }
+                </div>
+              </div>
+            </details>
+          </div>
+          <div class="dropdown-field">
+            <span class="dropdown-field__label">Loại phòng</span>
+            <details #roomTypeDrop class="amenity-dropdown">
+              <summary class="amenity-dropdown__trigger">
+                <span class="amenity-dropdown__label">{{ selectedRoomTypeLabel() }}</span>
+                <span class="material-symbols-outlined amenity-dropdown__chevron" aria-hidden="true"
+                  >expand_more</span
+                >
+              </summary>
+              <div class="amenity-dropdown__menu">
+                <input
+                  type="search"
+                  class="dropdown-search"
+                  [value]="roomTypeSearch()"
+                  (input)="roomTypeSearch.set($any($event.target).value)"
+                  placeholder="Tìm loại phòng…"
+                  aria-label="Tìm loại phòng"
+                />
+                <div class="dropdown-options" role="listbox">
+                  <button
+                    type="button"
+                    class="dropdown-option"
+                    [class.is-selected]="!form.controls.roomTypeName.value"
+                    (click)="selectDropdownOption('roomTypeName', '', roomTypeDrop)"
+                  >
+                    Tất cả loại phòng
+                  </button>
+                  @for (type of filteredRoomTypes(); track type.id) {
+                    <button
+                      type="button"
+                      class="dropdown-option"
+                      [class.is-selected]="form.controls.roomTypeName.value === type.name"
+                      (click)="selectDropdownOption('roomTypeName', type.name, roomTypeDrop)"
+                    >
+                      {{ type.label }}
+                    </button>
+                  } @empty {
+                    <p class="field-note">Không tìm thấy loại phòng.</p>
+                  }
+                </div>
+              </div>
+            </details>
+          </div>
         </fieldset>
         <fieldset>
           <legend>
@@ -258,50 +444,6 @@
           </div>
           <p class="field-note">Tầng 0 là tầng trệt.</p>
         </fieldset>
-        <fieldset>
-          <legend>
-            <span class="material-symbols-outlined" aria-hidden="true">room_service</span>Tiện ích
-            cần có
-          </legend>
-          <div class="amenity-list">
-            @for (amenity of amenities(); track amenity.id) {
-              <label class="check-option"
-                ><input
-                  type="checkbox"
-                  [checked]="form.controls.amenityNames.value.includes(amenity.name)"
-                  (change)="toggleAmenity(amenity.name, $any($event.target).checked)"
-                /><span>{{ amenity.name }}</span></label
-              >
-            } @empty {
-              <p class="field-note">Chưa có tiện ích để lựa chọn.</p>
-            }
-          </div>
-          <p class="field-note">
-            Phòng phải có đủ các tiện ích đã chọn; tính cả tiện ích dùng chung của cơ sở.
-          </p>
-        </fieldset>
-        <details class="fee-section">
-          <summary>
-            <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>Tiền cọc &
-            chi phí
-          </summary>
-          <div class="fee-fields">
-            @for (field of feeFields; track field.key) {
-              <label
-                >{{ field.label
-                }}<input
-                  type="number"
-                  [formControlName]="field.key"
-                  min="0"
-                  [step]="field.step"
-                  placeholder="Không giới hạn"
-              /></label>
-            }
-          </div>
-          <p class="field-note">
-            Lọc theo khoản phí đã được chủ trọ cập nhật. Không xem phí chưa khai báo là miễn phí.
-          </p>
-        </details>
         @if (formError()) {
           <p class="field-error form-error" role="alert">{{ formError() }}</p>
         }
@@ -345,9 +487,13 @@
         </button>
       </div>
       @if (aiSearch(); as selection) {
-        <div class="validation-notice" role="status">
-          <span>Kết quả AI cho yêu cầu: “{{ selection.question }}”</span>
-          <button type="button" class="text-button" (click)="clear()">Tìm kiếm thông thường</button>
+        <div class="ai-search-notice" role="status">
+          <p class="ai-search-notice__text">
+            {{ selection.reply || ('Kết quả AI cho yêu cầu: “' + selection.question + '”') }}
+          </p>
+          <button type="button" class="text-button ai-search-notice__clear" (click)="clear()">
+            Tìm kiếm thông thường
+          </button>
         </div>
       }
       <div class="result-controls">

@@ -16,6 +16,7 @@
     [pageSize]="pageSize()"
     (pageChange)="load($event)"
     (pageSizeChange)="changePageSize($event)"
+    (rowDblClick)="openDetail($event)"
     (retry)="load()"
     emptyMessage="Không tìm thấy người dùng phù hợp."
   >

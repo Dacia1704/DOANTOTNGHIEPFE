@@ -25,8 +25,15 @@ export class AiService {
   private readonly auth = inject(AuthService);
   private readonly api = `${environment.aiUrl}`;
 
-  getRecommendations(limit = 10, source: 'HOME' | 'SEARCH' | 'CHATBOT' = 'HOME'): Observable<AiRecommendationResponse> {
-    const params = new HttpParams().set('limit', limit).set('source', source);
+  getRecommendations(
+    limit = 10,
+    source: 'HOME' | 'SEARCH' | 'CHATBOT' = 'HOME',
+    excludeIds: readonly string[] = [],
+  ): Observable<AiRecommendationResponse> {
+    let params = new HttpParams().set('limit', limit).set('source', source);
+    for (const id of excludeIds) {
+      params = params.append('exclude_ids', id);
+    }
     return this.http.get<AiRecommendationResponse>(`${this.api}/recommendations`, { params });
   }
 

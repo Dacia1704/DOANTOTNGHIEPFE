@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   OnInit,
   inject,
@@ -34,6 +35,8 @@ import { MapCanvasComponent } from '@shared/components/map-canvas/map-canvas.com
 import { MapPlaceSearchComponent } from '@shared/components/map-place-search/map-place-search.component';
 import { DOCUMENT, DecimalPipe } from '@angular/common';
 import { LocationUtils } from '@shared/utils/location-utils';
+import { AuthService } from '@services/auth/auth.service';
+import { TenantPreferencesService } from '@services/identity/tenant-preferences.service';
 import { AdvancedFiltersComponent } from '../../components/advanced-filters/advanced-filters.component';
 
 /** Public landing page using published listings and the existing rental flows. */
@@ -59,6 +62,9 @@ export class LandingPageComponent implements OnInit {
   private readonly listingService = inject(PublicListingService);
   private readonly geolocation = inject(GeolocationService);
   private readonly addresses = inject(AddressService);
+  private readonly auth = inject(AuthService);
+  private readonly tenantPreferences = inject(TenantPreferencesService);
+  readonly preferredAmenityIds = signal<ReadonlySet<string>>(new Set());
   private readonly statisticsRequests = new Subject<{ provinceId: string; wardId: string }>();
   private readonly wardRequests = new Subject<string>();
   readonly statistics = signal<ListingPriceStatistics[]>([]);
@@ -95,6 +101,25 @@ export class LandingPageComponent implements OnInit {
   readonly priceAnimationReady = signal(false);
 
   constructor() {
+    effect(onCleanup => {
+      if (!this.auth.hasPermission('ROLE_TENANT')) {
+        this.preferredAmenityIds.set(new Set());
+        return;
+      }
+      const sub = this.tenantPreferences.get().subscribe({
+        next: prefs => {
+          if (!prefs?.allowPersonalization) {
+            this.preferredAmenityIds.set(new Set());
+            return;
+          }
+          this.preferredAmenityIds.set(
+            new Set([...(prefs.amenityIds ?? []), ...(prefs.requiredAmenityIds ?? [])]),
+          );
+        },
+        error: () => this.preferredAmenityIds.set(new Set()),
+      });
+      onCleanup(() => sub.unsubscribe());
+    });
     afterNextRender(() => {
       const window = this.document.defaultView;
       if (!window) return;
@@ -172,7 +197,9 @@ export class LandingPageComponent implements OnInit {
       const header = 80;
       const threshold = Math.min(420, window.innerHeight * 0.52);
       const sections = [
-        ...this.host.nativeElement.querySelectorAll<HTMLElement>('.landing > section'),
+        ...this.host.nativeElement.querySelectorAll<HTMLElement>(
+          '.landing > section.hero, .landing > section#rental-results',
+        ),
       ];
       const target = sections.find((section) => {
         const distance = section.getBoundingClientRect().top - header;

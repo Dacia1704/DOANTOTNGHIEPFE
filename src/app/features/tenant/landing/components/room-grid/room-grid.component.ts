@@ -17,6 +17,7 @@ export class RoomGridComponent {
   @Input() result: PublicListingList | null = null;
   @Input() loading = false;
   @Input() searchQuery: RoomQueryParams = {};
+  @Input() preferredAmenityIds: ReadonlySet<string> = new Set();
   get searchParams() {
     return { ...this.searchQuery, page: null, size: null, rankingSession: null };
   }

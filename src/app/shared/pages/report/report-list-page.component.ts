@@ -59,7 +59,6 @@ export class ReportListPageComponent {
     { key: 'status', label: 'Trạng thái' },
     ...(this.admin ? [{ key: 'handler', label: 'Người xử lý' }] : []),
     { key: 'createdAt', label: 'Ngày gửi' },
-    { key: 'action', label: 'Thao tác', align: 'right' },
   ];
   private readonly api = inject(ReportService);
   private readonly route = inject(ActivatedRoute);
@@ -79,6 +78,11 @@ export class ReportListPageComponent {
     this.destroy.onDestroy(() => {
       this.request?.unsubscribe();
       this.summaryRequest?.unsubscribe();
+    });
+  }
+  openDetail(r: Report): void {
+    void this.router.navigate([this.baseLink, r.id], {
+      queryParams: { status: this.status() || null, reasonCode: this.reason() || null, page: this.page() },
     });
   }
   filter(status = this.status(), reason = this.reason(), page = 0) {

@@ -34,7 +34,7 @@
         </thead>
         <tbody>
           @for (row of rows(); track rowKey()(row); let index = $index) {
-            <tr>
+            <tr (dblclick)="rowDblClick.emit(row)">
               @for (column of columns(); track column.key) {
                 <td [style.text-align]="column.align || 'left'">
                   @if (cellTemplate(column.key); as template) {
@@ -81,25 +81,38 @@
             }
           </select>
         </label>
-        <button
-          type="button"
-          class="btn-secondary"
-          [disabled]="loading() || disabled() || data.page <= 0"
-          (click)="changePage(data.page - 1)"
-        >
-          Trang trước
-        </button>
-        <span aria-live="polite"
-          >Trang {{ data.totalPages ? data.page + 1 : 0 }} / {{ data.totalPages }}</span
-        >
-        <button
-          type="button"
-          class="btn-secondary"
-          [disabled]="loading() || disabled() || data.page + 1 >= data.totalPages"
-          (click)="changePage(data.page + 1)"
-        >
-          Trang sau
-        </button>
+        <div class="page-numbers" role="group" aria-label="Chọn trang">
+          <button
+            type="button"
+            class="page-btn page-btn--nav"
+            aria-label="Trang trước"
+            [disabled]="loading() || disabled() || data.page <= 0"
+            (click)="changePage(data.page - 1)"
+          >
+            &laquo;
+          </button>
+          @for (p of pageNumbers(); track p) {
+            <button
+              type="button"
+              class="page-btn"
+              [class.is-active]="p === data.page"
+              [attr.aria-current]="p === data.page ? 'page' : null"
+              [disabled]="loading() || disabled()"
+              (click)="changePage(p)"
+            >
+              {{ p + 1 }}
+            </button>
+          }
+          <button
+            type="button"
+            class="page-btn page-btn--nav"
+            aria-label="Trang sau"
+            [disabled]="loading() || disabled() || data.page + 1 >= data.totalPages"
+            (click)="changePage(data.page + 1)"
+          >
+            &raquo;
+          </button>
+        </div>
       </nav>
     }
   }

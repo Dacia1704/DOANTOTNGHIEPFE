@@ -22,11 +22,11 @@
       <input
         placeholder="Tìm người viết, loại hoặc lý do…"
         [ngModel]="query()"
-        (ngModelChange)="query.set($event)"
+        (ngModelChange)="query.set($event); localPage.set(0)"
         aria-label="Tìm hồ sơ"
       /><select
         [(ngModel)]="resolved"
-        (ngModelChange)="page = 0; load()"
+        (ngModelChange)="page = 0; localPage.set(0); load()"
         aria-label="Trạng thái xử lý"
       >
         <option [ngValue]="false">Chờ xử lý</option>
@@ -39,43 +39,94 @@
           <tr>
             <th>Người viết / loại nội dung</th>
             <th>Lý do</th>
-            <th>Trạng thái nội dung</th>
+            <th class="col-center">Trạng thái nội dung</th>
             <th>Phát hiện</th>
             <th>Thời gian</th>
-            <th></th>
           </tr>
         </thead>
         <tbody>
-          @for (c of filtered(); track c.id) {
-            <tr>
+          @for (c of pagedCases(); track c.id) {
+            <tr
+              class="clickable-row"
+              title="Nhấn đúp để xem chi tiết"
+              (dblclick)="openDetail(c)"
+            >
               <td>
-                <strong>{{ c.authorName || 'Thành viên' }}</strong
-                ><small>{{ typeLabels[c.targetType] || c.targetType }}</small>
+                <strong>{{ c.authorName || 'Thành viên' }}</strong>
+                @if (c.targetType === 'POST' && c.targetId) {
+                  <a
+                    class="row-link"
+                    [href]="'/community/posts/' + c.targetId"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    (click)="$event.stopPropagation()"
+                    >{{ typeLabels[c.targetType] || c.targetType }} ↗</a
+                  >
+                } @else {
+                  <small>{{ typeLabels[c.targetType] || c.targetType }}</small>
+                }
               </td>
               <td class="reason">{{ c.reason }}</td>
-              <td>
+              <td class="col-center">
                 <span class="badge" [class.hidden]="c.status === 'HIDDEN'">{{
                   labels[c.status]
                 }}</span>
               </td>
               <td>{{ c.source === 'AUTO_RULE' ? 'Bộ lọc tự động' : c.source === 'APPEAL' ? 'Tác giả đề nghị xét lại' : 'Người dùng báo cáo' }}</td>
               <td>{{ c.createdAt | date: 'dd/MM/yy HH:mm' }}</td>
-              <td>
-                <button (click)="open(c)">{{ c.resolved ? 'Xem hồ sơ' : 'Xem xét' }}</button>
-              </td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="6" class="empty">Không có nội dung trong hàng đợi này.</td>
+              <td colspan="5" class="empty">Không có nội dung trong hàng đợi này.</td>
             </tr>
           }
         </tbody>
       </table>
     </div>
     <div class="pager">
-      <button [disabled]="page === 0" (click)="page = page - 1; load()">Trước</button
-      ><span>Trang {{ page + 1 }}</span
-      ><button [disabled]="cases().length < 50" (click)="page = page + 1; load()">Tiếp</button>
+      <span class="pager-total">{{ filtered().length }} bản ghi</span>
+      <label class="pager-size">
+        Số dòng mỗi trang
+        <select
+          [ngModel]="pageSize()"
+          (ngModelChange)="pageSize.set(+$event); localPage.set(0)"
+          aria-label="Số dòng mỗi trang"
+        >
+          @for (opt of pageSizeOptions; track opt) {
+            <option [ngValue]="opt">{{ opt }}</option>
+          }
+        </select>
+      </label>
+      <div class="page-numbers" role="group" aria-label="Chọn trang">
+        <button
+          type="button"
+          class="page-btn"
+          aria-label="Trang trước"
+          [disabled]="localPage() === 0"
+          (click)="localPage.set(localPage() - 1)"
+        >
+          &laquo;
+        </button>
+        @for (p of localPageNumbers(); track p) {
+          <button
+            type="button"
+            class="page-btn"
+            [class.is-active]="p === localPage()"
+            (click)="localPage.set(p)"
+          >
+            {{ p + 1 }}
+          </button>
+        }
+        <button
+          type="button"
+          class="page-btn"
+          aria-label="Trang sau"
+          [disabled]="localPage() + 1 >= totalLocalPages()"
+          (click)="localPage.set(localPage() + 1)"
+        >
+          &raquo;
+        </button>
+      </div>
     </div>
   </section>
 } @else {

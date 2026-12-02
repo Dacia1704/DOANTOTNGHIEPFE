@@ -18,6 +18,7 @@ export interface Review {
   hidden: boolean;
   hiddenAt: Date | null;
   hiddenBy: string | null;
+  hiddenByName?: string | null;
   hiddenReason: string | null;
   canReply: boolean;
 }

@@ -16,6 +16,7 @@ export interface ReviewDetailResponse {
   rentalAgreementId: string;
   hidden: boolean;
   hiddenBy: string | null;
+  hiddenByName?: string | null;
   hiddenAt: string | null;
   hiddenReason: string | null;
   targetId: string | null;

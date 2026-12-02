@@ -6,7 +6,7 @@ import {
 import { ManagementTableCellDirective } from '@shared/components/management-table/management-table-cell.directive';
 import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, catchError, distinctUntilChanged, forkJoin, map, of } from 'rxjs';
 import { PaymentService } from '@services/payment/payment.service';
@@ -37,12 +37,11 @@ export class PaymentManagementComponent {
   }));
   readonly rowKey = (payment: Payment) => payment.id;
   readonly columns: readonly ManagementTableColumn<Payment>[] = [
-    { key: 'order', label: 'Mã giao dịch', value: (payment) => payment.merchantOrderId },
+    { key: 'order', label: 'Mã giao dịch' },
     { key: 'type', label: 'Loại giao dịch', value: (payment) => this.ui.label(payment.type) },
     { key: 'amount', label: 'Số tiền', align: 'right' },
     { key: 'date', label: 'Thời gian' },
     { key: 'status', label: 'Trạng thái' },
-    { key: 'actions', label: 'Thao tác' },
   ];
   changePageSize(size: number): void {
     this.pageSize.set(size);
@@ -51,6 +50,7 @@ export class PaymentManagementComponent {
 
   private readonly api = inject(PaymentService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
   private request?: Subscription;
   readonly ui = BillingUtils;
@@ -74,6 +74,12 @@ export class PaymentManagementComponent {
         this.tab.set(tab);
         this.load(0);
       });
+  }
+
+  openDetail(payment: Payment): void {
+    void this.router.navigate(['/admin/payments', payment.id], {
+      queryParams: { tab: this.tab() },
+    });
   }
 
   load(page = this.page()): void {

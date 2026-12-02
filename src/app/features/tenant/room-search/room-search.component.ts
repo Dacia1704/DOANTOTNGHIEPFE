@@ -96,6 +96,26 @@ export class RoomSearchComponent {
   readonly amenities = signal<Amenity[]>([]);
   readonly types = signal<RoomType[]>([]);
   readonly propertyTypes = signal<PropertyType[]>([]);
+  readonly amenitySearch = signal('');
+  readonly provinceSearch = signal('');
+  readonly wardSearch = signal('');
+  readonly propertyTypeSearch = signal('');
+  readonly roomTypeSearch = signal('');
+  readonly filteredAmenities = computed(() =>
+    this.amenities().filter((a) => this.matchesKeyword(a.name, this.amenitySearch())),
+  );
+  readonly filteredProvinces = computed(() =>
+    this.provinces().filter((p) => this.matchesKeyword(p.name, this.provinceSearch())),
+  );
+  readonly filteredWards = computed(() =>
+    this.wards().filter((w) => this.matchesKeyword(w.name, this.wardSearch())),
+  );
+  readonly filteredPropertyTypes = computed(() =>
+    this.propertyTypes().filter((t) => this.matchesKeyword(t.name, this.propertyTypeSearch())),
+  );
+  readonly filteredRoomTypes = computed(() =>
+    this.typeOptions().filter((t) => this.matchesKeyword(t.label, this.roomTypeSearch())),
+  );
   readonly wardsLoading = signal(false);
   readonly typeOptions = computed(() => RoomTypeUtils.options(this.types()));
   readonly sorts = [
@@ -397,7 +417,59 @@ export class RoomSearchComponent {
       size: 12,
     } as RoomQueryParams);
   }
+  private matchesKeyword(text: string, keyword: string): boolean {
+    const needle = this.normalizeSearch(keyword);
+    return !needle || this.normalizeSearch(text).includes(needle);
+  }
+
+  private normalizeSearch(value: string): string {
+    return value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'D')
+      .toLowerCase()
+      .trim();
+  }
+
+  selectedProvinceLabel(): string {
+    const id = this.form.controls.provinceId.value;
+    return this.provinces().find((p) => p.id === id)?.name || 'Tất cả tỉnh / thành phố';
+  }
+
+  selectedWardLabel(): string {
+    if (this.wardsLoading()) return 'Đang tải phường / xã…';
+    if (!this.form.controls.provinceId.value) return 'Chọn tỉnh / thành trước';
+    const id = this.form.controls.wardId.value;
+    return this.wards().find((w) => w.id === id)?.name || 'Tất cả phường / xã';
+  }
+
+  selectedPropertyTypeLabel(): string {
+    const id = this.form.controls.propertyTypeId.value;
+    return this.propertyTypes().find((t) => t.id === id)?.name || 'Tất cả loại cơ sở';
+  }
+
+  selectedRoomTypeLabel(): string {
+    const name = this.form.controls.roomTypeName.value;
+    return this.typeOptions().find((t) => t.name === name)?.label || 'Tất cả loại phòng';
+  }
+
+  selectDropdownOption(
+    control: 'provinceId' | 'wardId' | 'propertyTypeId' | 'roomTypeName',
+    value: string,
+    details: HTMLDetailsElement,
+  ): void {
+    this.form.controls[control].setValue(value);
+    if (control === 'provinceId') this.wardSearch.set('');
+    details.open = false;
+  }
+
   clear(): void {
+    this.amenitySearch.set('');
+    this.provinceSearch.set('');
+    this.wardSearch.set('');
+    this.propertyTypeSearch.set('');
+    this.roomTypeSearch.set('');
     this.placeName.set('');
     this.filtersOpen.set(false);
     void this.navigate({

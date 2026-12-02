@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize, Subscription } from 'rxjs';
+import { combineLatest, finalize, Subscription } from 'rxjs';
 import { RoleCode } from '@model/auth/auth.model';
 import { Review, ReviewType, REVIEW_LABELS } from '@model/review/review.model';
 import { AuthService } from '@services/auth/auth.service';
@@ -17,9 +18,20 @@ import {
 import { ManagementTableCellDirective } from '@shared/components/management-table/management-table-cell.directive';
 import { BillingPagerComponent } from '@shared/components/billing-pager/billing-pager.component';
 
+interface ReviewTargetSummary {
+  targetId: string;
+  targetName: string;
+  propertyName: string | null;
+  reviewCount: number;
+  hiddenCount: number;
+  avgRating: number;
+  latestAt: Date;
+}
+
 @Component({
   selector: 'app-review-page',
   imports: [
+    DatePipe,
     FormsModule,
     RouterLink,
     ReviewCardComponent,
@@ -48,6 +60,73 @@ export class ReviewPageComponent {
   readonly success = signal('');
   readonly hidden = signal('');
   readonly targetId = signal('');
+  readonly targetColumns: ManagementTableColumn<ReviewTargetSummary>[] = [
+    { key: 'target', label: 'Đối tượng' },
+    { key: 'count', label: 'Số đánh giá', align: 'center' },
+    { key: 'rating', label: 'Điểm TB', align: 'center' },
+    { key: 'latest', label: 'Gần nhất' },
+  ];
+  readonly targetRowKey = (t: ReviewTargetSummary) => t.targetId || t.targetName;
+  readonly targetSummaries = computed<ReviewTargetSummary[]>(() => {
+    const groups = new Map<
+      string,
+      {
+        targetId: string;
+        targetName: string;
+        propertyName: string | null;
+        reviewCount: number;
+        hiddenCount: number;
+        ratingSum: number;
+        latestAt: Date;
+      }
+    >();
+    for (const r of this.items()) {
+      const key = r.targetId || r.targetName || r.id;
+      const existing = groups.get(key);
+      if (!existing) {
+        groups.set(key, {
+          targetId: r.targetId || '',
+          targetName: r.targetName || this.labels[r.type],
+          propertyName: r.propertyName,
+          reviewCount: 1,
+          hiddenCount: r.hidden ? 1 : 0,
+          ratingSum: r.rating,
+          latestAt: r.createdAt,
+        });
+      } else {
+        existing.reviewCount += 1;
+        if (r.hidden) existing.hiddenCount += 1;
+        existing.ratingSum += r.rating;
+        if (r.createdAt.getTime() > existing.latestAt.getTime()) {
+          existing.latestAt = r.createdAt;
+        }
+      }
+    }
+    return [...groups.values()].map((g) => ({
+      targetId: g.targetId,
+      targetName: g.targetName,
+      propertyName: g.propertyName,
+      reviewCount: g.reviewCount,
+      hiddenCount: g.hiddenCount,
+      avgRating: g.ratingSum / g.reviewCount,
+      latestAt: g.latestAt,
+    }));
+  });
+  readonly pagedTargetSummaries = computed(() => {
+    const start = this.page() * this.size();
+    return this.targetSummaries().slice(start, start + this.size());
+  });
+  readonly targetPagination = computed(() => {
+    const total = this.targetSummaries().length;
+    return {
+      page: this.page(),
+      total,
+      totalPages: Math.max(1, Math.ceil(total / this.size())),
+    };
+  });
+  readonly selectedTargetName = computed(
+    () => this.items()[0]?.targetName || this.labels[this.type()],
+  );
   readonly columns: ManagementTableColumn<Review>[] = [
     { key: 'review', label: 'Nội dung đánh giá', width: '55%' },
     { key: 'context', label: 'Đối tượng / hợp đồng' },
@@ -62,22 +141,43 @@ export class ReviewPageComponent {
   private readonly destroy = inject(DestroyRef);
   private request?: Subscription;
   constructor() {
-    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroy)).subscribe((q) => {
-      const type = q.get('type') as ReviewType;
-      this.type.set(this.types.includes(type) ? type : 'ROOM');
-      this.hidden.set(['true', 'false'].includes(q.get('hidden') ?? '') ? q.get('hidden')! : '');
-      this.targetId.set(q.get('targetId') ?? '');
-      this.page.set(Math.max(0, Math.floor(Number(q.get('page')) || 0)));
-      this.load();
-    });
+    combineLatest([this.route.paramMap, this.route.queryParamMap])
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe(([p, q]) => {
+        const type = q.get('type') as ReviewType;
+        this.type.set(this.types.includes(type) ? type : 'ROOM');
+        this.hidden.set(['true', 'false'].includes(q.get('hidden') ?? '') ? q.get('hidden')! : '');
+        this.targetId.set(p.get('targetId') ?? q.get('targetId') ?? '');
+        this.page.set(Math.max(0, Math.floor(Number(q.get('page')) || 0)));
+        this.load();
+      });
     this.destroy.onDestroy(() => this.request?.unsubscribe());
   }
-  filter(type = this.type(), hidden = this.hidden(), page = 0) {
+  filter(
+    type = this.type(),
+    hidden = this.hidden(),
+    page = 0,
+    targetId = type === this.type() ? this.targetId() : '',
+  ) {
+    if (this.admin) {
+      const commands = targetId ? ['/admin/reviews', targetId] : ['/admin/reviews'];
+      void this.router.navigate(commands, {
+        queryParams: { type, hidden: hidden || null, page },
+      });
+      return;
+    }
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { type, hidden: hidden || null, page, targetId: this.targetId() || null },
+      queryParams: { type, hidden: hidden || null, page, targetId: targetId || null },
       queryParamsHandling: 'merge',
     });
+  }
+  openTarget(summary: ReviewTargetSummary): void {
+    if (!summary.targetId) return;
+    this.filter(this.type(), this.hidden(), 0, summary.targetId);
+  }
+  backToTargets(): void {
+    this.filter(this.type(), this.hidden(), 0, '');
   }
   load() {
     this.request?.unsubscribe();
@@ -95,8 +195,8 @@ export class ReviewPageComponent {
         : this.api.list(
             mode,
             this.type(),
-            this.page(),
-            this.size(),
+            this.admin && !this.targetId() ? 0 : this.page(),
+            this.admin && !this.targetId() ? 50 : this.size(),
             this.hidden(),
             this.targetId(),
           );

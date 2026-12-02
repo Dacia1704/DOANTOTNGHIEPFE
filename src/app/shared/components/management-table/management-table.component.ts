@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, contentChildren, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, contentChildren, input, output } from '@angular/core';
 import { ManagementTableCellDirective } from './management-table-cell.directive';
 
 export interface ManagementTableColumn<T> {
@@ -36,11 +36,22 @@ export class ManagementTableComponent<T> {
   readonly emptyDescription = input('');
   readonly pagination = input<ManagementTablePagination | null>(null);
   readonly pageSize = input(10);
-  readonly pageSizeOptions = [5, 10, 20] as const;
+  readonly pageSizeOptions = [10, 20, 30] as const;
   readonly pageSizeChange = output<number>();
   readonly pageChange = output<number>();
+  readonly rowDblClick = output<T>();
   readonly retry = output<void>();
   readonly cells = contentChildren(ManagementTableCellDirective);
+  readonly pageNumbers = computed(() => {
+    const data = this.pagination();
+    if (!data || data.totalPages <= 0) return [];
+    const total = data.totalPages;
+    const maxVisible = 5;
+    if (total <= maxVisible) return Array.from({ length: total }, (_, i) => i);
+    let start = Math.max(0, data.page - Math.floor(maxVisible / 2));
+    if (start + maxVisible > total) start = total - maxVisible;
+    return Array.from({ length: maxVisible }, (_, i) => start + i);
+  });
 
   cellTemplate(key: string) {
     return this.cells().find((cell) => cell.column() === key)?.template ?? null;

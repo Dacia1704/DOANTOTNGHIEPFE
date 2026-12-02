@@ -1,0 +1,321 @@
+<section class="detail-page" [attr.aria-busy]="loading()">
+  <a class="back-link" routerLink="/admin/users">
+    <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+    Quay lại quản lý người dùng
+  </a>
+
+  <header class="page-heading">
+    <div class="heading-user">
+      @if (user(); as u) {
+        @if (u.avatarUrl) {
+          <img class="avatar" [src]="u.avatarUrl" [alt]="u.fullName" />
+        } @else {
+          <div class="avatar placeholder" aria-hidden="true">
+            {{ u.fullName.charAt(0).toUpperCase() || 'U' }}
+          </div>
+        }
+      }
+      <div>
+        <p class="eyebrow">Tài khoản &amp; phân quyền</p>
+        <h1>{{ user()?.fullName || 'Chi tiết người dùng' }}</h1>
+        <p class="description">Hồ sơ chi tiết, trạng thái xác thực, phân quyền và quản lý tài khoản.</p>
+      </div>
+    </div>
+    <button class="refresh-btn" [disabled]="loading() || busy()" (click)="load()">
+      <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+      Tải lại
+    </button>
+  </header>
+
+  @if (success()) {
+    <p class="notice success" role="status">{{ success() }}</p>
+  }
+  @if (actionError()) {
+    <p class="notice error" role="alert">{{ actionError() }}</p>
+  }
+  @if (error()) {
+    <div class="notice error" role="alert">
+      {{ error() }}
+      <button (click)="load()">Thử lại</button>
+    </div>
+  }
+
+  @if (loading() && !user()) {
+    <div class="panel empty" role="status">Đang tải hồ sơ người dùng…</div>
+  }
+
+  @if (user(); as u) {
+    <div class="detail-layout">
+      <div class="cards">
+        <section class="panel">
+          <h2>Thông tin tài khoản</h2>
+          <dl>
+            <div>
+              <dt>Họ và tên</dt>
+              <dd>{{ u.fullName }}</dd>
+            </div>
+            <div>
+              <dt>Email</dt>
+              <dd>{{ u.email }}</dd>
+            </div>
+            <div>
+              <dt>Xác thực email</dt>
+              <dd>{{ u.emailVerifiedAt ? (u.emailVerifiedAt | date: 'HH:mm · dd/MM/yyyy') : 'Chưa xác thực' }}</dd>
+            </div>
+            <div>
+              <dt>Số điện thoại</dt>
+              <dd>{{ u.phone || 'Chưa cập nhật' }}</dd>
+            </div>
+            <div>
+              <dt>Xác thực SĐT</dt>
+              <dd>{{ u.phoneVerifiedAt ? (u.phoneVerifiedAt | date: 'HH:mm · dd/MM/yyyy') : 'Chưa xác thực' }}</dd>
+            </div>
+            <div>
+              <dt>CCCD / CMND</dt>
+              <dd>{{ u.citizenId || 'Chưa cập nhật' }}</dd>
+            </div>
+            <div>
+              <dt>Ngày tạo tài khoản</dt>
+              <dd>{{ u.createdAt ? (u.createdAt | date: 'HH:mm · dd/MM/yyyy') : '—' }}</dd>
+            </div>
+            <div>
+              <dt>Cập nhật gần nhất</dt>
+              <dd>{{ u.updatedAt ? (u.updatedAt | date: 'HH:mm · dd/MM/yyyy') : '—' }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        @if (overview(); as ov) {
+          <section class="panel">
+            <h2>Phòng &amp; hợp đồng liên quan ({{ ov.agreements.length }})</h2>
+            @if (ov.agreements.length) {
+              <div class="sub-list">
+                @for (ag of ov.agreements; track ag.id) {
+                  <article class="sub-card">
+                    <div class="sub-head">
+                      <div>
+                        <strong>Phòng {{ ag.roomNumber }}</strong>
+                        <span class="muted"> · {{ ag.propertyName }}</span>
+                      </div>
+                      <span class="badge" [attr.data-agreement-status]="ag.status">
+                        {{ agreementStatusLabels[ag.status] || ag.status }}
+                      </span>
+                    </div>
+                    <div class="sub-meta">
+                      <span>Vai trò: <strong>{{ ag.roleInAgreement === 'TENANT' ? 'Người thuê' : 'Chủ trọ' }}</strong></span>
+                      <span>
+                        {{ ag.roleInAgreement === 'TENANT' ? 'Chủ trọ:' : 'Người thuê:' }}
+                        <a
+                          class="inline-link"
+                          [href]="'/admin/users/' + ag.counterpartyId"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          >{{ ag.counterpartyName }} ↗</a
+                        >
+                      </span>
+                      <span>Giá thuê: <strong>{{ ag.price | currency: 'VND' : 'symbol' : '1.0-0' }}</strong></span>
+                      <span>
+                        Thời hạn:
+                        {{ ag.startDate ? (ag.startDate | date: 'dd/MM/yyyy') : '—' }} →
+                        {{ ag.endDate ? (ag.endDate | date: 'dd/MM/yyyy') : '—' }}
+                      </span>
+                      <a
+                        class="inline-link"
+                        [href]="'/hop-dong/' + ag.id"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        >Xem hợp đồng ({{ ag.agreementCode }}) ↗</a
+                      >
+                    </div>
+                  </article>
+                }
+              </div>
+            } @else {
+              <p class="empty-note">Chưa có hợp đồng thuê hoặc cho thuê nào.</p>
+            }
+          </section>
+
+          <section class="panel">
+            <div class="section-head">
+              <h2>Đánh giá về người dùng ({{ ov.reviews.totalCount }})</h2>
+              @if (ov.reviews.totalCount > 0) {
+                <span class="rating-pill">★ {{ ov.reviews.avgRating }} / 5</span>
+              }
+            </div>
+            @if (ov.reviews.items.length) {
+              <div class="sub-list">
+                @for (rv of ov.reviews.items; track rv.id) {
+                  <article class="sub-card">
+                    <div class="sub-head">
+                      <div>
+                        <a
+                          class="inline-link"
+                          [href]="'/admin/users/' + rv.reviewerId"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          >{{ rv.reviewerName }} ↗</a
+                        >
+                        <span class="muted">
+                          · Đánh giá với tư cách {{ rv.targetType === 'LANDLORD' ? 'Chủ trọ' : 'Người thuê' }}
+                        </span>
+                      </div>
+                      <span class="rating-pill">{{ rv.rating }}/5 ★</span>
+                    </div>
+                    <p class="sub-copy">{{ rv.comment || 'Không có nhận xét.' }}</p>
+                    <div class="sub-meta">
+                      <span>{{ rv.createdAt ? (rv.createdAt | date: 'HH:mm · dd/MM/yyyy') : '—' }}</span>
+                      @if (rv.hidden) {
+                        <span class="badge hidden-badge">Đã ẩn</span>
+                      }
+                      <a
+                        class="inline-link"
+                        [href]="'/admin/reviews/' + u.id + '?type=' + rv.targetType"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        >Mở trang quản lý đánh giá ↗</a
+                      >
+                    </div>
+                  </article>
+                }
+              </div>
+            } @else {
+              <p class="empty-note">Chưa có đánh giá nào về người dùng này.</p>
+            }
+          </section>
+
+          @if (ov.listings.length) {
+            <section class="panel">
+              <h2>Tin đăng của chủ trọ ({{ ov.listings.length }})</h2>
+              <div class="sub-list">
+                @for (ls of ov.listings; track ls.id) {
+                  <article class="sub-card">
+                    <div class="sub-head">
+                      <a
+                        class="inline-link"
+                        [href]="'/admin/listings/' + ls.id"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        >{{ ls.title }} ↗</a
+                      >
+                      <span class="badge">{{ listingStatusLabels[ls.status] || ls.status }}</span>
+                    </div>
+                    <div class="sub-meta">
+                      <span>Cơ sở: {{ ls.propertyName || '—' }}</span>
+                      <span>Ngày tạo: {{ ls.createdAt ? (ls.createdAt | date: 'dd/MM/yyyy') : '—' }}</span>
+                    </div>
+                  </article>
+                }
+              </div>
+            </section>
+          }
+
+          @if (ov.reports.length) {
+            <section class="panel">
+              <h2>Báo cáo &amp; phản ánh liên quan ({{ ov.reports.length }})</h2>
+              <div class="sub-list">
+                @for (rp of ov.reports; track rp.id) {
+                  <article class="sub-card">
+                    <div class="sub-head">
+                      <span>
+                        <strong>{{ rp.roleInReport === 'REPORTED' ? 'Bị báo cáo' : 'Người gửi báo cáo' }}</strong>
+                        · {{ rp.reasonCode }}
+                      </span>
+                      <span class="badge">{{ reportStatusLabels[rp.status] || rp.status }}</span>
+                    </div>
+                    <div class="sub-meta">
+                      <span>Mức cảnh cáo: {{ rp.warningLevel }}</span>
+                      <span>{{ rp.createdAt ? (rp.createdAt | date: 'HH:mm · dd/MM/yyyy') : '—' }}</span>
+                      <a
+                        class="inline-link"
+                        [href]="'/admin/reports/' + rp.id"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        >Xem báo cáo ↗</a
+                      >
+                    </div>
+                  </article>
+                }
+              </div>
+            </section>
+          }
+        }
+      </div>
+
+      <aside class="side-column">
+        <div class="status-banner" [attr.data-status]="u.status">
+          <span class="material-symbols-outlined" aria-hidden="true">
+            {{ u.status === 'ACTIVE' ? 'verified_user' : u.status === 'BLOCKED' ? 'block' : 'schedule' }}
+          </span>
+          <div class="banner-text">
+            <div class="badges">
+              <span class="badge" [attr.data-status]="u.status">{{ statusLabels[u.status] }}</span>
+              <span class="badge" [attr.data-verified]="!!u.emailVerifiedAt">
+                {{ u.emailVerifiedAt ? 'Email đã xác thực' : 'Email chưa xác thực' }}
+              </span>
+              <span class="badge" [attr.data-verified]="!!u.phoneVerifiedAt">
+                {{ u.phoneVerifiedAt ? 'SĐT đã xác thực' : 'SĐT chưa xác thực' }}
+              </span>
+            </div>
+            <p>
+              Vai trò:
+              @for (role of u.roles; track role) {
+                <span class="role-pill">{{ roleLabels[role] || role }}</span>
+              }
+            </p>
+          </div>
+        </div>
+
+        <section class="panel">
+          <h2>Cập nhật thông tin</h2>
+        <form [formGroup]="form" (ngSubmit)="save()">
+          <label class="field">
+            <span>Họ và tên</span>
+            <input type="text" formControlName="fullName" [readonly]="busy()" />
+          </label>
+          <label class="field">
+            <span>Email</span>
+            <input type="email" formControlName="email" [readonly]="busy()" />
+          </label>
+          <label class="field">
+            <span>Số điện thoại</span>
+            <input type="text" formControlName="phone" [readonly]="busy()" placeholder="0901234567" />
+          </label>
+          <label class="field">
+            <span>CCCD / CMND</span>
+            <input type="text" formControlName="citizenId" [readonly]="busy()" />
+          </label>
+          <label class="field">
+            <span>Trạng thái tài khoản</span>
+            <select formControlName="status">
+              <option value="ACTIVE">Đang hoạt động</option>
+              <option value="INACTIVE">Chưa hoạt động</option>
+              <option value="BLOCKED">Đã bị khóa</option>
+            </select>
+          </label>
+
+          <button type="submit" class="primary full-width" [disabled]="busy()">
+            {{ busy() ? 'Đang lưu…' : 'Lưu thay đổi' }}
+          </button>
+        </form>
+
+        <div class="danger-zone">
+          <h3>Xóa tài khoản</h3>
+          @if (!confirmDelete()) {
+            <button type="button" class="danger full-width" [disabled]="busy()" (click)="confirmDelete.set(true)">
+              Xóa người dùng
+            </button>
+          } @else {
+            <p class="side-note">Hành động này không thể hoàn tác. Bạn có chắc muốn xóa tài khoản này?</p>
+            <div class="confirm-actions">
+              <button type="button" [disabled]="busy()" (click)="confirmDelete.set(false)">Hủy</button>
+              <button type="button" class="danger" [disabled]="busy()" (click)="remove()">
+                {{ busy() ? 'Đang xóa…' : 'Xác nhận xóa' }}
+              </button>
+            </div>
+          }
+        </div>
+        </section>
+      </aside>
+    </div>
+  }
+</section>

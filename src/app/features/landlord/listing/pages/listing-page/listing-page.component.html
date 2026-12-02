@@ -43,6 +43,7 @@
     [pageSize]="pageSize()"
     (pageChange)="load($event)"
     (pageSizeChange)="changePageSize($event)"
+    (rowDblClick)="admin && openAdminDetail($event)"
     (retry)="load()"
     [emptyMessage]="admin ? 'Không có bài đăng phù hợp' : 'Bạn chưa có tin đăng'"
   >
@@ -83,7 +84,15 @@
     </form>
     <ng-template [appTableCell]="items()" column="listing" let-listing>
       @if (admin) {
-        <strong class="admin-title" [title]="listing.title">{{ listing.title }}</strong>
+        <a
+          class="admin-title cell-link"
+          [href]="'/admin/listings/' + listing.id"
+          target="_blank"
+          rel="noopener noreferrer"
+          [title]="listing.title"
+          (click)="$event.stopPropagation()"
+          >{{ listing.title }} ↗</a
+        >
       } @else {
         <div class="cell-content">
           <strong class="cell-title">{{ listing.title }}</strong>
@@ -116,9 +125,21 @@
       }}</span>
     </ng-template>
     <ng-template [appTableCell]="items()" column="landlord" let-listing>
-      <span class="admin-value" [title]="listing.landlordName || 'Chưa có tên chủ trọ'">{{
-        listing.landlordName || 'Chưa có tên chủ trọ'
-      }}</span>
+      @if (admin && listing.landlordId) {
+        <a
+          class="admin-value cell-link"
+          [href]="'/admin/users/' + listing.landlordId"
+          target="_blank"
+          rel="noopener noreferrer"
+          [title]="listing.landlordName || 'Chưa có tên chủ trọ'"
+          (click)="$event.stopPropagation()"
+          >{{ listing.landlordName || 'Chưa có tên chủ trọ' }} ↗</a
+        >
+      } @else {
+        <span class="admin-value" [title]="listing.landlordName || 'Chưa có tên chủ trọ'">{{
+          listing.landlordName || 'Chưa có tên chủ trọ'
+        }}</span>
+      }
     </ng-template>
     <ng-template [appTableCell]="items()" column="status" let-listing>
       <app-billing-status
@@ -203,9 +224,6 @@
               Phân bổ / thu hồi Boost
             </button>
           }
-        }
-        @if (admin) {
-          <button type="button" (click)="details(listing, listingDetails)">Chi tiết</button>
         }
       </div>
       @if (!admin && ui.published(listing)) {

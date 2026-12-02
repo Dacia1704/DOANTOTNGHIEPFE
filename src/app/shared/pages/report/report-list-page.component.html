@@ -76,12 +76,24 @@
     [pageSize]="size()"
     (pageSizeChange)="changeSize($event)"
     (pageChange)="filter(status(), reason(), $event)"
+    (rowDblClick)="openDetail($event)"
     (retry)="load()"
   >
     <ng-template [appTableCell]="items()" column="target" let-r
       ><div class="cell-content">
-        <span class="cell-subtext">{{ targets[r.targetType] }}</span
-        ><strong class="cell-title">{{ r.targetName || 'Chưa có tên hiển thị' }}</strong>
+        <span class="cell-subtext">{{ targets[r.targetType] }}</span>
+        @if (r.targetType === 'LISTING' && r.targetId) {
+          <a
+            class="cell-title cell-link"
+            [href]="'/tro/' + r.targetId"
+            target="_blank"
+            rel="noopener noreferrer"
+            (click)="$event.stopPropagation()"
+            >{{ r.targetName || 'Xem tin đăng' }}</a
+          >
+        } @else {
+          <strong class="cell-title">{{ r.targetName || 'Chưa có tên hiển thị' }}</strong>
+        }
       </div></ng-template
     >
     <ng-template [appTableCell]="items()" column="reason" let-r>{{
@@ -98,14 +110,6 @@
     <ng-template [appTableCell]="items()" column="createdAt" let-r
       ><span>{{ r.createdAt | date: 'dd/MM/yyyy' }}</span
       ><span class="cell-subtext">{{ r.createdAt | date: 'HH:mm' }}</span></ng-template
-    >
-    <ng-template [appTableCell]="items()" column="action" let-r
-      ><a
-        class="button"
-        [routerLink]="[baseLink, r.id]"
-        [queryParams]="{ status: status() || null, reasonCode: reason() || null, page: page() }"
-        >Chi tiết<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a
-      ></ng-template
     >
   </app-management-table>
 </section>

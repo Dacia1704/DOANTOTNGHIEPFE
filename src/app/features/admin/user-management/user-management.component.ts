@@ -7,6 +7,7 @@ import { ManagementTableCellDirective } from '@shared/components/management-tabl
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { UserService } from '@services/identity/user.service';
 import { UserList, ROLE_LABELS, STATUS_LABELS } from '@model/user/user.model';
@@ -41,9 +42,14 @@ export class UserManagementComponent {
   }
 
   private readonly users = inject(UserService);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialog = inject(MatDialog);
   readonly success = signal('');
+
+  openDetail(user: UserProfile): void {
+    void this.router.navigate(['/admin/users', user.id]);
+  }
 
   openAction(user: UserProfile, action: 'edit' | 'delete'): void {
     this.success.set('');

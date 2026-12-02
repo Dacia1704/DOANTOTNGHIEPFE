@@ -2,7 +2,7 @@
   <nav aria-label="Điều hướng"><a routerLink="/">Trang chủ</a><span aria-hidden="true"> / </span>{{ title }}</nav>
   <section class="otp-card" aria-labelledby="otp-title">
     <span class="material-symbols-outlined hero-icon" aria-hidden="true">{{ step() === 'success' ? 'check_circle' : passwordMode ? 'lock_reset' : 'mark_email_read' }}</span>
-    <p class="eyebrow">Bảo mật tài khoản TroTot.vn</p>
+    <p class="eyebrow">Bảo mật tài khoản TroTot.online</p>
     <h1 id="otp-title">{{ step() === 'success' ? (passwordMode ? 'Đã đặt lại mật khẩu' : 'Email đã được xác thực') : title }}</h1>
     @if (error()) { <div class="message error" role="alert">{{ error() }}</div> }
     @if (notice()) { <div class="message" role="status">{{ notice() }}</div> }

@@ -6,7 +6,7 @@ import { ApiResponse, PageResponse } from '@model/api-response';
 import { UserResponse } from '@model/user/response/user-response';
 import { UpdateProfileRequest } from '@model/user/request/update-profile-request';
 import { ChangePasswordRequest } from '@model/user/request/change-password-request';
-import { UserList, UserProfile } from '@model/user/user.model';
+import { UserList, UserOverview, UserProfile } from '@model/user/user.model';
 import { UserStatus } from '@model/auth/auth.model';
 import { UserMapper } from '@model/user/user.mapper';
 import { UpdateUserRequest } from '@model/user/request/update-user-request';
@@ -17,6 +17,20 @@ export class UserService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
   private readonly api = `${environment.apiUrl}/users/me`;
+
+  getById(id: string): Observable<UserProfile> {
+    return this.http
+      .get<ApiResponse<UserResponse>>(`${environment.apiUrl}/users/${encodeURIComponent(id)}`)
+      .pipe(map((response) => UserMapper.fromResponse(response.data)));
+  }
+
+  getOverview(id: string): Observable<UserOverview> {
+    return this.http
+      .get<ApiResponse<UserOverview>>(
+        `${environment.apiUrl}/users/${encodeURIComponent(id)}/overview`,
+      )
+      .pipe(map((response) => response.data));
+  }
 
   updateUser(id: string, request: UpdateUserRequest): Observable<UserProfile> {
     return this.profile(

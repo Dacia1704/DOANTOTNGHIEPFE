@@ -8,7 +8,7 @@ import {
   TemplateRef,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ListingService } from '@services/listing/listing.service';
@@ -43,8 +43,13 @@ import { PropertyLocationComponent } from '@shared/components/property-location/
 export class ListingPageComponent {
   private readonly api = inject(ListingService);
   private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
   readonly admin = !!inject(ActivatedRoute).snapshot.data['admin'];
+
+  openAdminDetail(listing: Listing): void {
+    void this.router.navigate(['/admin/listings', listing.id]);
+  }
   readonly ui = BillingUtils;
   readonly statusFilter = signal('');
   readonly statuses = ['PENDING', 'PUBLISHED', 'REJECTED', 'HIDDEN', 'EXPIRED'];

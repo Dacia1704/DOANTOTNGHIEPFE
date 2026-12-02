@@ -25,6 +25,7 @@ export class ReviewMapper {
       hidden: false,
       hiddenAt: null,
       hiddenBy: null,
+      hiddenByName: null,
       hiddenReason: null,
       canReply: false,
     };
@@ -38,6 +39,7 @@ export class ReviewMapper {
       hidden: r.hidden,
       hiddenAt: r.hiddenAt ? new Date(r.hiddenAt) : null,
       hiddenBy: r.hiddenBy,
+      hiddenByName: r.hiddenByName ?? null,
       hiddenReason: r.hiddenReason,
     };
   }

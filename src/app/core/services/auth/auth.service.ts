@@ -92,7 +92,7 @@ export class AuthService {
     const r = this.primaryRole();
     switch (r) {
       case RoleCode.ADMIN:
-        return '/';
+        return '/admin/dashboard';
       case RoleCode.LANDLORD:
         return '/';
       case RoleCode.TENANT:

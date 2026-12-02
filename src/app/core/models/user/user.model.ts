@@ -33,3 +33,48 @@ export const STATUS_LABELS: Record<UserStatus, string> = {
   INACTIVE: 'Chưa hoạt động',
   BLOCKED: 'Đã bị khóa',
 };
+
+export interface UserOverview {
+  agreements: Array<{
+    id: string;
+    agreementCode: string;
+    roomNumber: string;
+    propertyName: string;
+    roleInAgreement: 'TENANT' | 'LANDLORD' | string;
+    counterpartyId: string;
+    counterpartyName: string;
+    price: number;
+    startDate: string | null;
+    endDate: string | null;
+    status: string;
+  }>;
+  listings: Array<{
+    id: string;
+    title: string;
+    propertyName: string | null;
+    status: string;
+    createdAt: string | null;
+  }>;
+  reviews: {
+    avgRating: number;
+    totalCount: number;
+    items: Array<{
+      id: string;
+      targetType: 'LANDLORD' | 'TENANT' | string;
+      reviewerId: string;
+      reviewerName: string;
+      rating: number;
+      comment: string | null;
+      hidden: boolean;
+      createdAt: string | null;
+    }>;
+  };
+  reports: Array<{
+    id: string;
+    roleInReport: 'REPORTED' | 'REPORTER' | string;
+    reasonCode: string;
+    status: string;
+    warningLevel: number;
+    createdAt: string | null;
+  }>;
+}

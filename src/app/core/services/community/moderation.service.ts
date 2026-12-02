@@ -28,6 +28,11 @@ export class ModerationService {
       })
       .pipe(map((r) => r.data.map(CommunityMapper.moderationCase)));
   }
+  caseById(id: string) {
+    return this.http
+      .get<ApiResponse<ModerationCaseResponse>>(`${this.api}/cases/${encodeURIComponent(id)}`)
+      .pipe(map((r) => CommunityMapper.moderationCase(r.data)));
+  }
   decide(id: string, status: ModerationStatus, reason: string, expectedVersion: number) {
     return this.http.post(`${this.api}/cases/${id}/decisions`, { status, reason, expectedVersion });
   }

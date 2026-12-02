@@ -51,7 +51,13 @@ export class LoginComponent {
       next: () => {
         this.submitting.set(false);
         const redirect = this.route.snapshot.queryParams['redirect'];
-        const target = redirect ? '/' + String(redirect).replace(/^\//, '') : this.auth.homeUrl();
+        const normalizedRedirect = redirect ? '/' + String(redirect).replace(/^\//, '') : '';
+        const isAuthOrRoot =
+          !normalizedRedirect ||
+          normalizedRedirect === '/' ||
+          normalizedRedirect.startsWith('/login') ||
+          normalizedRedirect.startsWith('/register');
+        const target = isAuthOrRoot ? this.auth.homeUrl() : normalizedRedirect;
         this.router.navigateByUrl(target);
       },
       error: (err) => {

@@ -10,6 +10,7 @@ import { PublicListingService } from '@services/listing/public-listing.service';
 export interface AiSearchResults {
   id: string;
   question: string;
+  reply: string;
   items: AiListingItem[];
 }
 
@@ -32,13 +33,21 @@ export class AiSearchResultsService {
     });
   }
 
-  show(items: AiListingItem[], question: string): void {
-    if (!items.length) return;
+  show(items: AiListingItem[], question: string, reply = ''): string | null {
+    if (!items.length) return null;
     const unique = [...new Map(items.map(item => [item.listing_id || item.id, item])).values()];
-    const selection = { id: crypto.randomUUID(), question, items: unique };
+    const selection = { id: crypto.randomUUID(), question, reply, items: unique };
     this.state.next(selection);
     // Query changes update the existing search component without closing the root chat.
     void this.router.navigate(['/tim-phong'], { queryParams: { ai: selection.id } });
+    return selection.id;
+  }
+
+  updateReply(id: string, reply: string): void {
+    const current = this.state.value;
+    if (current && current.id === id) {
+      this.state.next({ ...current, reply });
+    }
   }
 
   load(selection: AiSearchResults, query: RoomQueryParams): Observable<PublicListingList> {

@@ -1,0 +1,292 @@
+<section class="detail-page" [attr.aria-busy]="loading()">
+  <a class="back-link" routerLink="/admin/listings">
+    <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+    Quay lại quản lý bài đăng
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Kiểm duyệt nội dung</p>
+      <h1>{{ listing()?.title || 'Chi tiết tin đăng' }}</h1>
+      <p class="description">Thông tin đầy đủ tin đăng, cơ sở lưu trú, danh sách phòng và thao tác kiểm duyệt.</p>
+    </div>
+    <button class="refresh-btn" [disabled]="loading() || busy()" (click)="load()">
+      <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+      Tải lại
+    </button>
+  </header>
+
+  @if (success()) {
+    <p class="notice success" role="status">{{ success() }}</p>
+  }
+  @if (actionError()) {
+    <p class="notice error" role="alert">{{ actionError() }}</p>
+  }
+  @if (error()) {
+    <div class="notice error" role="alert">
+      {{ error() }}
+      <button (click)="load()">Thử lại</button>
+    </div>
+  }
+
+  @if (loading() && !listing()) {
+    <div class="panel empty" role="status">Đang tải chi tiết tin đăng…</div>
+  }
+
+  @if (listing(); as item) {
+    <div class="detail-layout">
+      <div class="cards">
+        <section class="panel">
+          <h2>Thông tin tin đăng</h2>
+          <dl>
+            <div>
+              <dt>Đường dẫn (Slug)</dt>
+              <dd class="mono">{{ item.slug || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Chủ trọ</dt>
+              <dd>
+                <a
+                  class="inline-user-link"
+                  [href]="'/admin/users/' + item.landlordId"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {{ item.landlordName || 'Chưa có tên chủ trọ' }} ↗
+                </a>
+              </dd>
+            </div>
+            <div>
+              <dt>Cơ sở</dt>
+              <dd>{{ item.propertyName || item.property?.name || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Hình thức cho thuê</dt>
+              <dd>
+                {{
+                  rentalModeLabels[item.rentalMode || item.property?.rentalMode || ''] ||
+                    item.rentalMode ||
+                    item.property?.rentalMode ||
+                    '—'
+                }}
+              </dd>
+            </div>
+            <div>
+              <dt>Ngày tạo</dt>
+              <dd>{{ ui.date(item.createdAt) }}</dd>
+            </div>
+            <div>
+              <dt>Ngày gửi duyệt</dt>
+              <dd>{{ ui.date(item.submittedAt) }}</dd>
+            </div>
+            <div>
+              <dt>Ngày xuất bản</dt>
+              <dd>{{ ui.date(item.publishedAt) }}</dd>
+            </div>
+            <div>
+              <dt>{{ item.status === 'PENDING' ? 'Hạn chờ duyệt' : 'Hạn hiển thị' }}</dt>
+              <dd>{{ ui.date(item.status === 'PENDING' ? item.pendingExpiresAt : item.expiresAt) }}</dd>
+            </div>
+            <div>
+              <dt>Ưu tiên hiện tại</dt>
+              <dd>
+                {{
+                  ui.published(item)
+                    ? item.priorityLevel === 2
+                      ? 'Ưu tiên cao'
+                      : item.priorityLevel === 1
+                        ? 'Ưu tiên thấp'
+                        : 'Thường'
+                    : 'Không áp dụng'
+                }}
+              </dd>
+            </div>
+            <div>
+              <dt>Suất riêng theo gói</dt>
+              <dd>
+                {{
+                  item.packagePriorityLevel === 2
+                    ? 'Cao'
+                    : item.packagePriorityLevel === 1
+                      ? 'Thấp'
+                      : 'Không chọn'
+                }}
+              </dd>
+            </div>
+          </dl>
+
+          @if (item.rejectionReason) {
+            <p class="notice warning">Lý do từ chối gần nhất: {{ item.rejectionReason }}</p>
+          }
+
+          @if (item.boostAllocation; as boost) {
+            <p class="notice">
+              Boost đang gắn: <strong>{{ boost.level === 2 ? 'Ưu tiên cao' : 'Ưu tiên thấp' }}</strong>
+              {{ item.status === 'PENDING' ? ' · Sẽ áp dụng sau khi tin được duyệt.' : '' }}
+            </p>
+          }
+
+          <h3>Nội dung bài đăng</h3>
+          <p class="copy listing-description">{{ item.description || 'Chưa có nội dung mô tả.' }}</p>
+        </section>
+
+        @if (item.property; as prop) {
+          <section class="panel">
+            <h2>Thông tin cơ sở &amp; vị trí</h2>
+            <dl>
+              <div>
+                <dt>Loại hình cơ sở</dt>
+                <dd>{{ prop.propertyTypeName || '—' }}</dd>
+              </div>
+              <div>
+                <dt>Số tầng</dt>
+                <dd>{{ prop.totalFloors ?? '—' }}</dd>
+              </div>
+              <div>
+                <dt>Địa chỉ</dt>
+                <dd>{{ fullAddress(prop) || 'Chưa có địa chỉ' }}</dd>
+              </div>
+              @if (prop.latitude != null && prop.longitude != null) {
+                <div>
+                  <dt>Tọa độ</dt>
+                  <dd class="mono">{{ prop.latitude }}, {{ prop.longitude }}</dd>
+                </div>
+              }
+            </dl>
+
+            @if (prop.amenities?.length) {
+              <h3>Tiện ích cơ sở</h3>
+              <div class="chip-list">
+                @for (amenity of prop.amenities; track amenity.id) {
+                  <span class="chip">{{ amenity.name }}</span>
+                }
+              </div>
+            }
+
+            @if (prop.images?.length) {
+              <h3>Hình ảnh cơ sở ({{ prop.images!.length }})</h3>
+              <div class="gallery">
+                @for (img of prop.images; track img.id) {
+                  <a class="gallery-item" [href]="img.url" target="_blank" rel="noopener">
+                    <img [src]="img.url" [alt]="prop.name || item.title" loading="lazy" />
+                  </a>
+                }
+              </div>
+            }
+
+            <h3>Bản đồ vị trí</h3>
+            <app-property-location
+              [latitude]="prop.latitude"
+              [longitude]="prop.longitude"
+              [address]="fullAddress(prop)"
+            />
+          </section>
+
+          @if (prop.rooms?.length) {
+            <section class="panel">
+              <h2>Danh sách phòng thuộc cơ sở ({{ prop.rooms!.length }})</h2>
+              <div class="rooms-list">
+                @for (room of prop.rooms; track room.id) {
+                  <article class="room-card">
+                    <div class="room-head">
+                      <div>
+                        <strong>Phòng {{ room.roomNumber }}</strong>
+                        @if (room.roomTypeName) {
+                          <span class="room-type"> · {{ room.roomTypeName }}</span>
+                        }
+                      </div>
+                      <span class="badge" [attr.data-room-status]="room.rentalStatus">
+                        {{ roomStatusLabels[room.rentalStatus || ''] || room.rentalStatus || '—' }}
+                      </span>
+                    </div>
+                    <div class="room-meta">
+                      <span>Giá thuê: <strong>{{ room.price ? (room.price | currency: 'VND' : 'symbol' : '1.0-0') : '—' }}</strong></span>
+                      <span>Diện tích: {{ room.areaM2 ? room.areaM2 + ' m²' : '—' }}</span>
+                      <span>Tầng: {{ room.floorNumber ?? '—' }}</span>
+                      <span>Tối đa: {{ room.maxOccupants ? room.maxOccupants + ' người' : '—' }}</span>
+                      <span>Điện: {{ room.electricityPrice ? (room.electricityPrice | currency: 'VND' : 'symbol' : '1.0-0') : '—' }}</span>
+                      <span>Nước: {{ room.waterPrice ? (room.waterPrice | currency: 'VND' : 'symbol' : '1.0-0') : '—' }}</span>
+                      <span>Dịch vụ: {{ room.serviceFee ? (room.serviceFee | currency: 'VND' : 'symbol' : '1.0-0') : '—' }}</span>
+                      <span>Cọc mặc định: {{ room.defaultDeposit ? (room.defaultDeposit | currency: 'VND' : 'symbol' : '1.0-0') : '—' }}</span>
+                    </div>
+                    @if (room.amenities?.length) {
+                      <div class="chip-list compact">
+                        @for (a of room.amenities; track a.id) {
+                          <span class="chip">{{ a.name }}</span>
+                        }
+                      </div>
+                    }
+                  </article>
+                }
+              </div>
+            </section>
+          }
+        }
+      </div>
+
+      <aside class="side-column">
+        <div class="status-banner">
+          <span class="material-symbols-outlined" aria-hidden="true">real_estate_agent</span>
+          <div class="banner-text">
+            <div class="badges">
+              <app-billing-status [status]="effectiveStatus(item)" />
+              @if (item.initialReview) {
+                <span class="badge info">Duyệt lần đầu</span>
+              }
+              @if (ui.published(item) && item.priorityLevel > 0) {
+                <span class="badge priority">
+                  {{ item.priorityLevel === 2 ? 'Ưu tiên cao' : 'Ưu tiên thấp' }}
+                </span>
+              }
+            </div>
+            <p>
+              Cơ sở: <strong>{{ item.propertyName || item.property?.name || '—' }}</strong> · Chủ trọ:
+              <a
+                class="inline-user-link"
+                [href]="'/admin/users/' + item.landlordId"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {{ item.landlordName || 'Chưa có tên chủ trọ' }} ↗
+              </a>
+            </p>
+          </div>
+        </div>
+
+        <section class="panel">
+          <h2>Thao tác kiểm duyệt</h2>
+        @if (item.status === 'PENDING') {
+          <button class="primary full-width" [disabled]="busy()" (click)="approve()">
+            {{ busy() ? 'Đang xử lý…' : 'Duyệt tin đăng' }}
+          </button>
+
+          <form class="reject-form" (ngSubmit)="reject()">
+            <label class="field">
+              <span>Lý do từ chối</span>
+              <textarea
+                name="rejectionReason"
+                rows="3"
+                [(ngModel)]="rejectionReason"
+                [disabled]="busy()"
+                placeholder="Nhập lý do nếu từ chối tin đăng..."
+              ></textarea>
+            </label>
+            <button type="submit" class="danger full-width" [disabled]="busy()">
+              Từ chối tin đăng
+            </button>
+          </form>
+        } @else if (item.status === 'PUBLISHED') {
+          <p class="side-note">Tin đăng đang hiển thị công khai trên hệ thống.</p>
+          <button class="danger full-width" [disabled]="busy()" (click)="hide()">
+            {{ busy() ? 'Đang xử lý…' : 'Ẩn tin đăng' }}
+          </button>
+        } @else {
+          <p class="side-note">
+            Trạng thái hiện tại là <strong>{{ effectiveStatus(item) }}</strong>; hiện không có thao tác chuyển trạng thái trực tiếp cho tin này.
+          </p>
+        }
+        </section>
+      </aside>
+    </div>
+  }
+</section>

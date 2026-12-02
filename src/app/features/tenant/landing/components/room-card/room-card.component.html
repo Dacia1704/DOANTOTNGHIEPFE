@@ -18,8 +18,12 @@
         <span class="badge-pill badge-pill--priority">
           @if (badgeIcon) {
             <span class="material-symbols-outlined">{{ badgeIcon }}</span>
+          } @else {
+            <span class="material-symbols-outlined badge-pill__flame" aria-hidden="true"
+              >local_fire_department</span
+            >
           }
-          {{ badgeLabel || matchBadge || 'TIN ƯU TIÊN' }}
+          {{ badgeLabel || matchBadge || 'Hot' }}
         </span>
       }
       @if (isVerified) {
@@ -75,10 +79,21 @@
         {{ subtitle }}
       </p>
 
-      @if (tags.length) {
+      @if (tagItems.length) {
         <div class="room-card__tags">
-          @for (tag of tags; track tag) {
-            <span class="room-card__tag">{{ tag }}</span>
+          @for (tag of tagItems; track tag.name) {
+            <span
+              class="room-card__tag"
+              [class.room-card__tag--matched]="tag.matched"
+              [attr.title]="tag.matched ? 'Phù hợp với hồ sơ gợi ý của bạn' : null"
+            >
+              {{ tag.name }}
+              @if (tag.matched) {
+                <span class="material-symbols-outlined room-card__tag-icon" aria-hidden="true"
+                  >thumb_up</span
+                >
+              }
+            </span>
           }
         </div>
       }

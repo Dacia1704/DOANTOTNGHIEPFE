@@ -17,6 +17,14 @@ export const ADMIN_ROUTES: Routes = [
       ),
   },
   {
+    path: 'moderation/:id',
+    title: 'Chi tiết kiểm duyệt | Trọ Tốt',
+    loadComponent: () =>
+      import('./community-moderation/moderation-detail-page.component').then(
+        (m) => m.ModerationDetailPageComponent,
+      ),
+  },
+  {
     path: 'roles',
     title: 'Phân quyền & vai trò | Trọ Tốt',
     loadComponent: () =>
@@ -25,6 +33,12 @@ export const ADMIN_ROUTES: Routes = [
   {
     path: 'reviews',
     title: 'Quản lý đánh giá | Trọ Tốt',
+    loadComponent: () =>
+      import('@shared/pages/review/review-page.component').then((m) => m.ReviewPageComponent),
+  },
+  {
+    path: 'reviews/:targetId',
+    title: 'Chi tiết đánh giá | Trọ Tốt',
     loadComponent: () =>
       import('@shared/pages/review/review-page.component').then((m) => m.ReviewPageComponent),
   },
@@ -108,6 +122,14 @@ export const ADMIN_ROUTES: Routes = [
       ),
   },
   {
+    path: 'listings/:id',
+    title: 'Chi tiết tin đăng | Trọ Tốt',
+    loadComponent: () =>
+      import('./listing-detail/admin-listing-detail-page.component').then(
+        (m) => m.AdminListingDetailPageComponent,
+      ),
+  },
+  {
     path: 'wards',
     loadComponent: () =>
       import('./ward-management/ward-management.component').then((m) => m.WardManagementComponent),
@@ -116,6 +138,12 @@ export const ADMIN_ROUTES: Routes = [
     path: 'users',
     loadComponent: () =>
       import('./user-management/user-management.component').then((m) => m.UserManagementComponent),
+  },
+  {
+    path: 'users/:id',
+    title: 'Chi tiết người dùng | Trọ Tốt',
+    loadComponent: () =>
+      import('./user-management/user-detail-page.component').then((m) => m.UserDetailPageComponent),
   },
   { path: 'rooms', redirectTo: 'listings', pathMatch: 'full' },
   {

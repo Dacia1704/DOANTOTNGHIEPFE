@@ -24,6 +24,7 @@ export type RoomCardData = RoomCard | PublicListing;
 })
 export class RoomCardComponent {
   @Input({ required: true }) room!: RoomCardData;
+  @Input() preferredAmenityIds: ReadonlySet<string> = new Set();
 
   @Output() wishlistToggle = new EventEmitter<RoomCard>();
   @Output() cardClick = new EventEmitter<RoomCard>();
@@ -62,6 +63,15 @@ export class RoomCardComponent {
   }
   get tags(): string[] {
     return 'listingId' in this.room ? this.room.amenities.map((a) => a.name) : this.room.tags;
+  }
+  get tagItems(): { name: string; matched: boolean }[] {
+    if ('listingId' in this.room) {
+      return this.room.amenities.map((a) => ({
+        name: a.name,
+        matched: this.preferredAmenityIds.has(a.id),
+      }));
+    }
+    return this.room.tags.map((name) => ({ name, matched: false }));
   }
   get extraLabel(): string {
     return 'listingId' in this.room ? this.room.extraLabel : this.room.extraLabel;

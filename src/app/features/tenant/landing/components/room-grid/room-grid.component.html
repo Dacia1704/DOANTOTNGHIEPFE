@@ -5,6 +5,7 @@
         appFeedImpression="LISTING"
         [impressionId]="room.listingId"
         [room]="room"
+        [preferredAmenityIds]="preferredAmenityIds"
         (wishlistToggle)="onWishlist($event)"
         (cardClick)="onCardClick($event)"
         (apiRoomSelected)="roomSelected.emit($event)"

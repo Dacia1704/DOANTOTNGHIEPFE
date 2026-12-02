@@ -21,6 +21,9 @@ export class ListingService {
       size,
     );
   }
+  adminById(id: string) {
+    return this.api.get<Listing>(`listings/admin/${encodeURIComponent(id)}`);
+  }
   pending(page = 0) {
     return this.api.page<Listing>('listings/pending', page);
   }

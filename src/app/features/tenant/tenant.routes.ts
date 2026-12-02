@@ -102,23 +102,25 @@ export const TENANT_ROUTES: Routes = [
       ),
   },
   {
-    path: '',
-    canMatch: [() => inject(AuthService).hasAnyRole([RoleCode.ADMIN])],
-    children: [
-      {
-        path: 'tin-nhan',
-        pathMatch: 'full',
-        redirectTo: ({ queryParams, fragment }) =>
-          inject(Router).createUrlTree(['/admin/messages'], {
-            queryParams,
-            fragment: fragment ?? undefined,
-          }),
+    path: 'tin-nhan',
+    canActivate: [
+      (route, state) => {
+        const auth = inject(AuthService);
+        const router = inject(Router);
+        if (!auth.isLoggedIn()) {
+          return router.createUrlTree(['/login'], { queryParams: { redirect: state.url } });
+        }
+        if (auth.hasAnyRole([RoleCode.ADMIN])) {
+          return router.createUrlTree(['/admin/messages'], {
+            queryParams: route.queryParams,
+            fragment: route.fragment ?? undefined,
+          });
+        }
+        return auth.hasAnyRole([RoleCode.TENANT, RoleCode.LANDLORD])
+          ? true
+          : router.createUrlTree([auth.homeUrl()]);
       },
     ],
-  },
-  {
-    path: 'tin-nhan',
-    canActivate: [roleGuard([RoleCode.TENANT, RoleCode.LANDLORD, RoleCode.ADMIN])],
     loadComponent: () =>
       import('@shared/pages/chat/chat-page.component').then((m) => m.ChatPageComponent),
   },

@@ -14,6 +14,7 @@ interface ChatEntry {
   question: string;
   reply: string;
   listings: AiListingItem[];
+  searchSelectionId?: string;
   requestId?: string;
   messageId?: string | null;
   status: 'pending' | 'complete' | 'failed';
@@ -157,22 +158,43 @@ export class AiChatComponent {
         this.conversationId = event.data.conversation_id;
         this.patch(key, { requestId: event.data.request_id });
         break;
-      case 'token':
-        this.entries.update(rows => rows.map(row => row.key === key ? { ...row, reply: row.reply + event.data.text } : row));
+      case 'token': {
+        let updatedEntry: ChatEntry | undefined;
+        this.entries.update(rows => rows.map(row => {
+          if (row.key !== key) return row;
+          updatedEntry = { ...row, reply: row.reply + event.data.text };
+          return updatedEntry;
+        }));
+        if (updatedEntry?.searchSelectionId) {
+          this.searchResults.updateReply(updatedEntry.searchSelectionId, updatedEntry.reply);
+        }
         break;
+      }
       case 'listings': {
         this.patch(key, { listings: event.data.items });
         const entry = this.entries().find(row => row.key === key);
-        this.searchResults.show(event.data.items, entry?.question || '');
+        const selectionId = this.searchResults.show(
+          event.data.items,
+          entry?.question || '',
+          entry?.reply || '',
+        );
+        if (selectionId) {
+          this.patch(key, { searchSelectionId: selectionId });
+        }
         break;
       }
       case 'retry':
         this.patch(key, { status: 'failed', error: 'Câu trả lời bị gián đoạn. Bạn có thể gửi lại câu hỏi.' });
         break;
-      case 'done':
+      case 'done': {
         this.patch(key, { messageId: event.data.message_id, status: event.data.status === 'FAILED' ? 'failed' : 'complete',
           ...(event.data.status === 'FAILED' ? { error: 'Chưa hoàn tất câu trả lời. Vui lòng thử lại.' } : {}) });
+        const entry = this.entries().find(row => row.key === key);
+        if (entry?.searchSelectionId && entry.reply) {
+          this.searchResults.updateReply(entry.searchSelectionId, entry.reply);
+        }
         break;
+      }
     }
   }
 

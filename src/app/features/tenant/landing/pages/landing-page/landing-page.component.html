@@ -1,4 +1,4 @@
-﻿<div class="landing">
+<div class="landing">
   <section class="hero" aria-labelledby="landing-title">
     <div class="hero__backdrop" aria-hidden="true">
       <div
@@ -346,6 +346,7 @@
           [searchQuery]="activeQuery()"
           [result]="rooms()"
           [loading]="searching()"
+          [preferredAmenityIds]="preferredAmenityIds()"
           (loadMore)="loadMore()"
           (roomSelected)="openRoom($event)"
         />

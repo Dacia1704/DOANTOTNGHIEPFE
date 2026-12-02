@@ -39,6 +39,13 @@ export class AdminDashboardComponent {
   readonly error = signal('');
   readonly validation = signal('');
   readonly preset = signal(7);
+  readonly activeSection = signal<'overview' | 'rental' | 'community' | 'operations'>('overview');
+  readonly sections = [
+    { id: 'overview', label: 'Doanh thu & Tăng trưởng', icon: 'monitoring' },
+    { id: 'rental', label: 'Cho thuê & Tin đăng', icon: 'home_work' },
+    { id: 'community', label: 'Cộng đồng', icon: 'forum' },
+    { id: 'operations', label: 'Dịch vụ & An toàn', icon: 'shield' },
+  ] as const;
   readonly presets = [
     { days: 1, label: 'Hôm nay' },
     { days: 7, label: '7 ngày' },
