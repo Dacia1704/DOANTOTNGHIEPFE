@@ -144,33 +144,21 @@
             </h3>
             <p>Giá phòng còn trống thuộc các tin đang công khai, tổng hợp theo khu vực.</p>
             <div class="statistics-filters">
-              <label
-                >Tỉnh / Thành phố
-                <select
-                  [value]="statisticsProvince()"
-                  (change)="changeStatisticsProvince($any($event.target).value)"
-                >
-                  <option value="">Tất cả tỉnh / thành phố</option>
-                  @for (province of statisticsProvinces(); track province.id) {
-                    <option [value]="province.id">{{ province.name }}</option>
-                  }
-                </select>
-              </label>
-              <label
-                >Phường / Xã
-                <select
-                  [value]="statisticsWard()"
-                  [disabled]="!statisticsProvince() || statisticsWardsLoading()"
-                  (change)="changeStatisticsWard($any($event.target).value)"
-                >
-                  <option value="">
-                    {{ statisticsWardsLoading() ? 'Đang tải phường / xã…' : 'Tất cả phường / xã' }}
-                  </option>
-                  @for (ward of statisticsWards(); track ward.id) {
-                    <option [value]="ward.id">{{ ward.name }}</option>
-                  }
-                </select>
-              </label>
+              <app-filter-select
+                label="Tỉnh / Thành phố"
+                icon="location_city"
+                [value]="statisticsProvince()"
+                [options]="provinceFilterOptions()"
+                (valueChange)="changeStatisticsProvince($event)"
+              />
+              <app-filter-select
+                label="Phường / Xã"
+                icon="location_on"
+                [value]="statisticsWard()"
+                [disabled]="!statisticsProvince() || statisticsWardsLoading()"
+                [options]="wardFilterOptions()"
+                (valueChange)="changeStatisticsWard($event)"
+              />
             </div>
             @if (provinceError()) {
               <p class="statistics-error" role="status">

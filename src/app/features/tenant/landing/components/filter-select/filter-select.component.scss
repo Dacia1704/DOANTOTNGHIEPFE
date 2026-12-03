@@ -27,6 +27,12 @@ app-filter-select {
     background: var(--primary-subtle);
   }
 
+  &.mat-mdc-select-disabled .mat-mdc-select-trigger {
+    opacity: 0.58;
+    cursor: not-allowed;
+    background: #f1f5f9;
+  }
+
   &:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 3px;

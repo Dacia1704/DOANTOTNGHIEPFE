@@ -1009,3 +1009,32 @@ html.landing-scroll-snap {
 .rental-map-popup strong { display: block; margin-top: 8px; }
 .rental-map-popup p { margin: 6px 0; }
 .rental-map-popup a { color: #006b5e; font-weight: 600; }
+.rental-map-origin-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: #fff;
+  background: #2563eb;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 3px 12px rgba(37, 99, 235, 0.45);
+  cursor: grab;
+}
+.rental-map-origin-marker > span {
+  font-size: 18px;
+}
+.maplibregl-ctrl-scale {
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(6px);
+  border: 1.5px solid var(--primary, #006b5e) !important;
+  border-top: none !important;
+  border-radius: 0 0 6px 6px;
+  padding: 2px 8px !important;
+  font: 600 11px/1.4 var(--font-sans, 'Be Vietnam Pro', sans-serif) !important;
+  color: var(--text-primary, #182521) !important;
+  box-shadow: 0 2px 8px rgba(18, 56, 44, 0.14);
+  letter-spacing: 0.02em;
+}

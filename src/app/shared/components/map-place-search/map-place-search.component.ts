@@ -9,8 +9,8 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { MapTilerService } from '@services/maps/maptiler.service';
-import { MapPlace } from '@model/maps/maps.model';
+import { GoongMapService } from '@services/maps/goong-map.service';
+import { MapPlace, MapPlaceSuggestion } from '@model/maps/maps.model';
 
 @Component({
   selector: 'app-map-place-search',
@@ -134,7 +134,7 @@ import { MapPlace } from '@model/maps/maps.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MapPlaceSearchComponent implements OnChanges {
-  private readonly maps = inject(MapTilerService);
+  private readonly maps = inject(GoongMapService);
   private readonly destroy = inject(DestroyRef);
   @Input() disabled = false;
   @Input() context = '';
@@ -143,7 +143,7 @@ export class MapPlaceSearchComponent implements OnChanges {
   readonly query = signal('');
   readonly loading = signal(false);
   readonly error = signal('');
-  readonly results = signal<MapPlace[]>([]);
+  readonly results = signal<MapPlaceSuggestion[]>([]);
   readonly searched = signal(false);
   private timer?: ReturnType<typeof setTimeout>;
   private controller?: AbortController;
@@ -193,12 +193,30 @@ export class MapPlaceSearchComponent implements OnChanges {
     }
   }
 
-  select(place: MapPlace): void {
+  async select(suggestion: MapPlaceSuggestion): Promise<void> {
     if (this.disabled) return;
     this.cancel();
-    this.query.set(place.address || place.name);
-    const result = { ...place };
-    if (!this.includeStreetAddress) delete result.addressLine;
-    this.placeSelected.emit(result);
+    const request = this.request;
+    this.controller = new AbortController();
+    this.loading.set(true);
+    try {
+      const place = await this.maps.placeDetail(suggestion.placeId, this.controller.signal);
+      if (this.destroy.destroyed || this.disabled || request !== this.request) return;
+      if (!place) {
+        this.error.set('Không lấy được tọa độ địa điểm. Vui lòng thử lại.');
+        return;
+      }
+      this.query.set(place.address || place.name);
+      const result = { ...place };
+      if (!this.includeStreetAddress) delete result.addressLine;
+      this.placeSelected.emit(result);
+    } catch (error) {
+      if (this.destroy.destroyed || request !== this.request) return;
+      this.error.set(
+        error instanceof Error ? error.message : 'Không lấy được tọa độ địa điểm. Vui lòng thử lại.',
+      );
+    } finally {
+      if (!this.destroy.destroyed && request === this.request) this.loading.set(false);
+    }
   }
 }

@@ -115,6 +115,11 @@ export class RoomCardComponent {
   get hostName(): string {
     return 'listingId' in this.room ? this.room.landlordName : this.room.hostName;
   }
+  get hostId(): string {
+    return 'listingId' in this.room
+      ? this.room.landlordId || this.room.property?.landlordId || ''
+      : this.room.hostId || '';
+  }
   get isApiRoom(): boolean {
     return 'listingId' in this.room;
   }

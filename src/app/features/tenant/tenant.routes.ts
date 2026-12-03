@@ -18,6 +18,14 @@ export const TENANT_ROUTES: Routes = [
       import('./room-search/room-search.component').then((m) => m.RoomSearchComponent),
   },
   {
+    path: 'chu-tro/:id',
+    title: 'Hồ sơ chủ trọ | Trọ Tốt',
+    loadComponent: () =>
+      import('./landlord-profile/landlord-profile-page.component').then(
+        (m) => m.LandlordProfilePageComponent,
+      ),
+  },
+  {
     path: 'community',
     title: 'Cộng đồng | Trọ Tốt',
     loadComponent: () =>

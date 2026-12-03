@@ -53,6 +53,7 @@ export class PublicListingMapper {
       priorityLevel: dto.priorityLevel ?? 0,
       propertyName: property.name,
       rentalMode: property.rentalMode,
+      landlordId: dto.landlordId || property.landlordId || '',
       landlordName: dto.landlordName || 'Chủ nhà',
       property,
       price: prices.length ? Math.min(...prices) : 0,

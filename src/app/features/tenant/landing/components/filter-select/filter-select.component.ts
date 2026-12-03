@@ -26,6 +26,7 @@ export class FilterSelectComponent {
   @Input({ required: true }) label = '';
   @Input({ required: true }) icon = '';
   @Input() value = '';
+  @Input() disabled = false;
   @Input() options: FilterOption[] = [];
   @Output() readonly valueChange = new EventEmitter<string>();
 

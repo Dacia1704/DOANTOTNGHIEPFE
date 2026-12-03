@@ -11,5 +11,6 @@ export interface PublicListingResponse {
   property: PropertyResponse;
   propertyName: string;
   rentalMode: 'WHOLE' | 'BY_ROOM';
+  landlordId?: string | null;
   landlordName?: string | null;
 }

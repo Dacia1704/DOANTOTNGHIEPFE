@@ -11,6 +11,7 @@ export interface PublicListing {
   priorityLevel: number;
   propertyName: string;
   rentalMode: 'WHOLE' | 'BY_ROOM';
+  landlordId: string;
   landlordName: string;
   property: Property;
   price: number;

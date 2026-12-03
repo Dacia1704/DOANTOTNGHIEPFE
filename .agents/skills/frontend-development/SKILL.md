@@ -22,7 +22,7 @@ Tài liệu hướng dẫn và quy chuẩn kỹ thuật cho việc phát triển
 | **UI Library** | Angular Material / CDK 22.2.1 | Cung cấp component nền tảng & accessible primitives |
 | **Styling** | SCSS + CSS Custom Properties | Hệ thống Design tokens đặt tại `src/styles.scss` |
 | **Font** | Be Vietnam Pro | Font mặc định cho toàn bộ ứng dụng |
-| **Map Engine** | MapLibre GL 6.16.0 + MapTiler | Bản đồ số, định vị tọa độ cơ sở, geocoding |
+| **Map Engine** | MapLibre GL 6.16.0 + Goong.io | Bản đồ số, định vị tọa độ cơ sở, geocoding |
 | **Realtime** | `@stomp/stompjs` 7.3.0 + `sockjs-client` | WebSocket STOMP cho Chat và Thông báo chuông |
 | **PDF Viewer** | `pdfjs-dist` 6.4.299 | Xem hợp đồng thuê PDF trực tuyến |
 | **Runtime Node** | **Node.js 26.0.0** | Không dùng Node 20 (bị lỗi không tương thích Angular 22) |
@@ -69,11 +69,11 @@ DOANTOTNGHIEPFE/
 │   │   ├── app.config.ts            # Cấu hình providers (router, http, animations)
 │   │   ├── app.routes.ts            # Khai báo định tuyến chính
 │   │   └── app.ts / app.html        # Root component
-│   ├── environments/                # Cấu hình môi trường & MapTiler
+│   ├── environments/                # Cấu hình môi trường & Goong.io
 │   │   ├── environment.ts           # Mặc định (production)
 │   │   ├── environment.development.ts # Development local
 │   │   ├── environment.docker.ts    # Docker build configuration
-│   │   └── maptiler.config.ts       # MapTiler API Key & style URL
+│   │   └── goong.config.ts          # Goong.io API Keys & style URL
 │   └── styles.scss                  # Design system tokens, variables, utility classes
 ├── proxy.conf.json                  # Cấu hình dev proxy chuyển hướng API/WS/AI
 ├── angular.json                     # Cấu hình Angular CLI workspace & file replacements
@@ -144,8 +144,8 @@ Tuân thủ triệt để [RULE.md](file:///e:/SpringBoot/DoAn/DOANTOTNGHIEPFE/d
 
 ## 5. Bản đồ, Realtime & Hợp đồng PDF
 
-1.  **MapLibre GL & MapTiler**:
-    *   Key MapTiler nằm tại `src/environments/maptiler.config.ts`.
+1.  **MapLibre GL & Goong.io**:
+    *   Key Goong.io nằm tại `src/environments/goong.config.ts`.
     *   Tọa độ thuộc về cấp **Cơ sở (`Property`)** gồm `latitude` và `longitude`, dùng chung cho tất cả các phòng và tin đăng thuộc cơ sở đó.
     *   Định vị GPS trình duyệt yêu cầu môi trường `localhost` hoặc `HTTPS`. Luôn cung cấp fallback cho phép người dùng click trực tiếp trên bản đồ để ghim vị trí hoặc nhập địa chỉ.
 2.  **WebSocket Chat & Thông báo**:

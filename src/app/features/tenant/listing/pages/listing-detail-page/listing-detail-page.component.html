@@ -187,8 +187,15 @@
               ><span class="material-symbols-outlined" aria-hidden="true">schedule</span>Đăng
               {{ post.publishedAt | date: 'dd/MM/yyyy' : '+0700' }}</span
             ><span
-              ><span class="material-symbols-outlined" aria-hidden="true">person</span
-              >{{ post.landlordName }}</span
+              ><span class="material-symbols-outlined" aria-hidden="true">person</span>
+              @if (post.landlordId || post.property.landlordId; as landlordId) {
+                <a class="host-inline-link" [routerLink]="['/chu-tro', landlordId]">{{
+                  post.landlordName
+                }}</a>
+              } @else {
+                {{ post.landlordName }}
+              }
+            </span
             ><span
               ><span class="material-symbols-outlined" aria-hidden="true">door_open</span
               >{{ post.property.availableCount }}
@@ -524,28 +531,56 @@
             <div class="deposit-row">
               <span>Tiền cọc</span><strong>{{ utils.formatFee(room.defaultDeposit) }}</strong>
             </div>
-            <div class="landlord">
-              <span class="landlord-avatar"
-                ><span class="material-symbols-outlined" aria-hidden="true">person</span></span
-              >
-              <div>
-                <small>NGƯỜI ĐĂNG TIN</small><strong>{{ post.landlordName }}</strong>
+            @if (post.landlordId || post.property.landlordId; as landlordId) {
+              <a class="landlord landlord--link" [routerLink]="['/chu-tro', landlordId]">
+                <span class="landlord-avatar"
+                  ><span class="material-symbols-outlined" aria-hidden="true">person</span></span
+                >
+                <div>
+                  <small>NGƯỜI ĐĂNG TIN</small><strong>{{ post.landlordName }}</strong>
+                </div>
+                <span class="material-symbols-outlined landlord-arrow" aria-hidden="true"
+                  >chevron_right</span
+                >
+              </a>
+            } @else {
+              <div class="landlord">
+                <span class="landlord-avatar"
+                  ><span class="material-symbols-outlined" aria-hidden="true">person</span></span
+                >
+                <div>
+                  <small>NGƯỜI ĐĂNG TIN</small><strong>{{ post.landlordName }}</strong>
+                </div>
               </div>
-            </div>
+            }
             <button type="button" class="change-room" (click)="scrollToRooms()">
               <span class="material-symbols-outlined" aria-hidden="true">meeting_room</span>Xem &
               chọn phòng<span aria-hidden="true">↗</span>
             </button>
           } @else {
             <p>Chưa có phòng để đặt.</p>
-            <div class="landlord">
-              <span class="landlord-avatar"
-                ><span class="material-symbols-outlined" aria-hidden="true">person</span></span
-              >
-              <div>
-                <small>NGƯỜI ĐĂNG TIN</small><strong>{{ post.landlordName }}</strong>
+            @if (post.landlordId || post.property.landlordId; as landlordId) {
+              <a class="landlord landlord--link" [routerLink]="['/chu-tro', landlordId]">
+                <span class="landlord-avatar"
+                  ><span class="material-symbols-outlined" aria-hidden="true">person</span></span
+                >
+                <div>
+                  <small>NGƯỜI ĐĂNG TIN</small><strong>{{ post.landlordName }}</strong>
+                </div>
+                <span class="material-symbols-outlined landlord-arrow" aria-hidden="true"
+                  >chevron_right</span
+                >
+              </a>
+            } @else {
+              <div class="landlord">
+                <span class="landlord-avatar"
+                  ><span class="material-symbols-outlined" aria-hidden="true">person</span></span
+                >
+                <div>
+                  <small>NGƯỜI ĐĂNG TIN</small><strong>{{ post.landlordName }}</strong>
+                </div>
               </div>
-            </div>
+            }
           }
           <app-listing-rating
             [summary]="landlordRating()"

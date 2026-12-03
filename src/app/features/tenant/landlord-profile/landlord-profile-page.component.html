@@ -1,0 +1,338 @@
+<div class="landlord-page">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Điều hướng">
+      <a routerLink="/" class="back-link">
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+        Về trang chủ
+      </a>
+    </nav>
+
+    @if (profileLoading()) {
+      <div class="state-card" role="status">
+        <p>Đang tải thông tin chủ trọ…</p>
+      </div>
+    } @else if (profileError()) {
+      <div class="state-card state-card--error" role="alert">
+        <p>{{ profileError() }}</p>
+        <button type="button" class="btn-secondary" (click)="loadProfile()">Thử lại</button>
+      </div>
+    } @else if (profile(); as landlord) {
+      <section class="profile-hero" aria-label="Thông tin chủ trọ">
+        <div class="profile-identity">
+          <div class="avatar">
+            @if (landlord.avatarUrl) {
+              <img [src]="images.toImageSrc(landlord.avatarUrl)" [alt]="landlord.fullName" />
+            } @else {
+              <span>{{ initials() }}</span>
+            }
+          </div>
+          <div class="identity-meta">
+            <span class="role-badge">Chủ trọ trên Trọ Tốt</span>
+            <h1>{{ landlord.fullName }}</h1>
+            <div class="identity-badges">
+              @if (landlord.joinedAt) {
+                <span>
+                  <span class="material-symbols-outlined" aria-hidden="true">calendar_today</span>
+                  Tham gia {{ landlord.joinedAt | date: 'MM/yyyy' }}
+                </span>
+              }
+              @if (landlord.phoneVerified) {
+                <span class="verified-chip">
+                  <span class="material-symbols-outlined" aria-hidden="true">verified</span>
+                  Đã xác thực SĐT
+                </span>
+              }
+              @if (landlord.emailVerified) {
+                <span class="verified-chip">
+                  <span class="material-symbols-outlined" aria-hidden="true">mark_email_read</span>
+                  Đã xác thực Email
+                </span>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="contact-actions" aria-live="polite">
+          @if (contactRevealed()) {
+            <div class="contact-revealed-group">
+              @if (phone(); as number) {
+                <a class="contact-pill" [href]="'tel:' + number">
+                  <span class="material-symbols-outlined" aria-hidden="true">call</span>
+                  <span>
+                    <strong>{{ number }}</strong>
+                    <small>Gọi trực tiếp</small>
+                  </span>
+                </a>
+              } @else {
+                <span class="contact-pill contact-pill--muted">
+                  <span class="material-symbols-outlined" aria-hidden="true">call</span>
+                  <span>Chưa cập nhật SĐT</span>
+                </span>
+              }
+              @if (email(); as mail) {
+                <a class="contact-pill" [href]="'mailto:' + mail">
+                  <span class="material-symbols-outlined" aria-hidden="true">mail</span>
+                  <span>
+                    <strong>{{ mail }}</strong>
+                    <small>Gửi email</small>
+                  </span>
+                </a>
+              } @else {
+                <span class="contact-pill contact-pill--muted">
+                  <span class="material-symbols-outlined" aria-hidden="true">mail</span>
+                  <span>Chưa cập nhật Email</span>
+                </span>
+              }
+            </div>
+          } @else {
+            <button
+              type="button"
+              class="contact-btn"
+              (click)="revealContact()"
+              [disabled]="contactLoading() || (!landlord.hasPhone && !landlord.hasEmail)"
+              [attr.aria-busy]="contactLoading()"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">contact_phone</span>
+              <span>{{
+                contactLoading()
+                  ? 'Đang lấy thông tin…'
+                  : !landlord.hasPhone && !landlord.hasEmail
+                    ? 'Chưa có thông tin liên hệ'
+                    : 'Hiện thông tin liên hệ'
+              }}</span>
+            </button>
+          }
+
+          <button
+            type="button"
+            class="contact-btn contact-btn--secondary"
+            [disabled]="ownProfile() || !firstListingId()"
+            (click)="chatWithLandlord()"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">chat_bubble</span>
+            <span>Chat với chủ trọ</span>
+          </button>
+
+          @if (contactError()) {
+            <p class="contact-error" role="alert">{{ contactError() }}</p>
+          }
+        </div>
+      </section>
+
+      <section class="stats-grid" aria-label="Chỉ số thống kê chủ trọ">
+        <article class="stat-card stat-card--highlight">
+          <div class="mini-ring mini-ring--amber" [style.--pct]="ratingPercent()" aria-hidden="true">
+            <div class="mini-ring__inner">
+              <strong>{{
+                landlord.stats.totalReviews > 0
+                  ? (landlord.stats.averageRating | number: '1.1-1')
+                  : '0.0'
+              }}</strong>
+              <small>/ 5★</small>
+            </div>
+          </div>
+          <div class="stat-meta">
+            <strong>Điểm chủ trọ</strong>
+            <span>{{ landlord.stats.totalReviews | number }} lượt đánh giá</span>
+          </div>
+        </article>
+
+        <article class="stat-card">
+          <div
+            class="mini-ring"
+            [style.--pct]="landlord.stats.replyRate ?? 0"
+            aria-hidden="true"
+          >
+            <div class="mini-ring__inner">
+              <strong>{{ landlord.stats.replyRate != null ? landlord.stats.replyRate + '%' : '—' }}</strong>
+            </div>
+          </div>
+          <div class="stat-meta">
+            <strong>Tỉ lệ phản hồi</strong>
+            <span>Phản hồi đánh giá người thuê</span>
+          </div>
+        </article>
+
+        <article class="stat-card">
+          <div class="mini-bars" aria-hidden="true">
+            <span class="mini-bars__col" style="height: 45%"></span>
+            <span class="mini-bars__col" style="height: 75%"></span>
+            <span class="mini-bars__col" style="height: 55%"></span>
+            <span class="mini-bars__col mini-bars__col--active" style="height: 100%"></span>
+          </div>
+          <div class="stat-meta">
+            <strong class="stat-number">{{ landlord.stats.totalAvailableRooms | number }} phòng trống</strong>
+            <span>Trên {{ landlord.stats.totalListings | number }} tin đang đăng</span>
+          </div>
+        </article>
+
+        <article class="stat-card">
+          <div class="mini-bars mini-bars--teal" aria-hidden="true">
+            <span class="mini-bars__col" style="height: 60%"></span>
+            <span class="mini-bars__col mini-bars__col--active" style="height: 90%"></span>
+            <span class="mini-bars__col" style="height: 70%"></span>
+            <span class="mini-bars__col" style="height: 100%"></span>
+          </div>
+          <div class="stat-meta">
+            <strong class="stat-number">{{ landlord.stats.totalProperties | number }} cơ sở</strong>
+            <span>Trung bình ~{{ avgRoomsPerProperty() }} phòng trống/cơ sở</span>
+          </div>
+        </article>
+      </section>
+
+      <section class="section-block" aria-label="Các phòng đang cho thuê">
+        <div class="section-header">
+          <div>
+            <h2>Các phòng & tin đang cho thuê</h2>
+            <p>{{ listings()?.total ?? 0 }} tin đang công khai từ {{ landlord.fullName }}</p>
+          </div>
+        </div>
+
+        @if (listingsLoading()) {
+          <p class="muted-note">Đang tải danh sách phòng…</p>
+        } @else if (listings()?.items?.length) {
+          <app-room-grid [result]="listings()" [loading]="listingsLoading()" />
+          @if ((listings()?.totalPages ?? 0) > 1) {
+            <app-billing-pager
+              [page]="listingPage()"
+              [totalPages]="listings()?.totalPages ?? 0"
+              (changePage)="loadListings(landlord.id, $event)"
+            />
+          }
+        } @else {
+          <div class="empty-box">
+            <p>Chủ trọ hiện chưa có tin đăng công khai nào.</p>
+          </div>
+        }
+      </section>
+
+      <section class="section-block" id="danh-gia" aria-label="Đánh giá từ người thuê trước">
+        <div class="section-header">
+          <div>
+            <h2>Đánh giá của người thuê trước</h2>
+            <p>Tổng hợp phản hồi thực tế từ những người đã từng thuê phòng</p>
+          </div>
+        </div>
+
+        <div class="reviews-layout">
+          <aside class="rating-overview">
+            <div class="rating-score">
+              <strong>{{
+                landlord.stats.totalReviews > 0
+                  ? (landlord.stats.averageRating | number: '1.1-1')
+                  : '0.0'
+              }}</strong>
+              <div class="star-row" aria-hidden="true">
+                @for (s of [1, 2, 3, 4, 5]; track s) {
+                  <span
+                    class="material-symbols-outlined"
+                    [class.filled]="s <= Math.round(landlord.stats.averageRating)"
+                    >star</span
+                  >
+                }
+              </div>
+              <span>{{ landlord.stats.totalReviews | number }} đánh giá</span>
+            </div>
+            <div class="rating-bars">
+              @for (star of stars; track star) {
+                <button
+                  type="button"
+                  class="rating-bar-row"
+                  [class.active]="selectedStar() === star"
+                  [attr.aria-pressed]="selectedStar() === star"
+                  (click)="toggleStarFilter(star)"
+                >
+                  <span>{{ star }} ★</span>
+                  <div class="bar-track">
+                    <span [style.width.%]="distributionPercent(star)"></span>
+                  </div>
+                  <small>{{ landlord.stats.ratingDistribution[star] ?? 0 }}</small>
+                </button>
+              }
+            </div>
+            @if (selectedStar(); as star) {
+              <button type="button" class="clear-star-btn" (click)="clearStarFilter()">
+                Đang lọc {{ star }} ★ • Xem tất cả
+              </button>
+            }
+          </aside>
+
+          <div class="review-list">
+            @if (reviewsLoading()) {
+              <p class="muted-note">Đang tải đánh giá…</p>
+            } @else if (reviews().length) {
+              @for (review of reviews(); track review.id) {
+                <article class="review-card">
+                  <div class="review-card__top">
+                    <div class="reviewer">
+                      <span class="reviewer-avatar">
+                        @if (review.authorAvatarUrl) {
+                          <img
+                            [src]="images.toImageSrc(review.authorAvatarUrl)"
+                            [alt]="review.authorName"
+                          />
+                        } @else {
+                          {{ reviewerInitials(review.authorName) }}
+                        }
+                      </span>
+                      <div>
+                        <strong>{{ review.authorName }}</strong>
+                        <small>{{ review.createdAt | date: 'dd/MM/yyyy' }}</small>
+                      </div>
+                    </div>
+                    <div class="review-stars" [attr.aria-label]="review.rating + ' trên 5 sao'">
+                      @for (s of [1, 2, 3, 4, 5]; track s) {
+                        <span class="material-symbols-outlined" [class.filled]="s <= review.rating"
+                          >star</span
+                        >
+                      }
+                    </div>
+                  </div>
+                  @if (review.verifiedStay || review.propertyName) {
+                    <div class="review-meta">
+                      @if (review.verifiedStay) {
+                        <span class="verified-chip">
+                          <span class="material-symbols-outlined" aria-hidden="true">verified</span>
+                          Đã từng thuê
+                        </span>
+                      }
+                      @if (review.propertyName) {
+                        <span>Cơ sở: {{ review.propertyName }}</span>
+                      }
+                    </div>
+                  }
+                  @if (review.comment) {
+                    <p class="review-comment">{{ review.comment }}</p>
+                  }
+                  @if (review.landlordReply) {
+                    <div class="landlord-reply">
+                      <strong>Phản hồi của chủ trọ</strong>
+                      <p>{{ review.landlordReply }}</p>
+                    </div>
+                  }
+                </article>
+              }
+              @if (reviewsTotalPages() > 1) {
+                <app-billing-pager
+                  [page]="reviewPage()"
+                  [totalPages]="reviewsTotalPages()"
+                  (changePage)="loadReviews(landlord.id, $event)"
+                />
+              }
+            } @else {
+              <div class="empty-box">
+                <p>
+                  {{
+                    selectedStar()
+                      ? 'Chưa có đánh giá ' + selectedStar() + ' sao nào.'
+                      : 'Chưa có đánh giá nào dành cho chủ trọ này.'
+                  }}
+                </p>
+              </div>
+            }
+          </div>
+        </div>
+      </section>
+    }
+  </div>
+</div>

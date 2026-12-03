@@ -38,6 +38,7 @@ import { LocationUtils } from '@shared/utils/location-utils';
 import { AuthService } from '@services/auth/auth.service';
 import { TenantPreferencesService } from '@services/identity/tenant-preferences.service';
 import { AdvancedFiltersComponent } from '../../components/advanced-filters/advanced-filters.component';
+import { FilterOption, FilterSelectComponent } from '../../components/filter-select/filter-select.component';
 
 /** Public landing page using published listings and the existing rental flows. */
 @Component({
@@ -53,6 +54,7 @@ import { AdvancedFiltersComponent } from '../../components/advanced-filters/adva
     RouterLink,
     DecimalPipe,
     AdvancedFiltersComponent,
+    FilterSelectComponent,
   ],
   templateUrl: './landing-page.component.html',
   styleUrl: './landing-page.component.scss',
@@ -80,6 +82,23 @@ export class LandingPageComponent implements OnInit {
   readonly statisticsRoomCount = computed(() =>
     this.statistics().reduce((sum, row) => sum + row.roomCount, 0),
   );
+  readonly provinceFilterOptions = computed<FilterOption[]>(() => [
+    { value: '', label: 'Tất cả tỉnh / thành phố' },
+    ...this.statisticsProvinces().map((province) => ({
+      value: province.id,
+      label: province.name,
+    })),
+  ]);
+  readonly wardFilterOptions = computed<FilterOption[]>(() => [
+    {
+      value: '',
+      label: this.statisticsWardsLoading() ? 'Đang tải phường / xã…' : 'Tất cả phường / xã',
+    },
+    ...this.statisticsWards().map((ward) => ({
+      value: ward.id,
+      label: ward.name,
+    })),
+  ]);
   private readonly mapRequests = new Subject<RoomQueryParams>();
   readonly mapListings = signal<PublicListing[] | null>(null);
   readonly mapLoading = signal(false);

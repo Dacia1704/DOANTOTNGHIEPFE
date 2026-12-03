@@ -23,4 +23,5 @@ export interface RoomCard {
   isArea?: boolean;
   hostInitials: string;
   hostName: string;
+  hostId?: string;
 }

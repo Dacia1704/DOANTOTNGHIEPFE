@@ -793,6 +793,18 @@
   background: var(--surface-container-low);
   border-radius: 12px;
   margin-bottom: 14px;
+  &.landlord--link {
+    text-decoration: none;
+    color: inherit;
+    transition: background-color 160ms ease;
+    &:hover {
+      background: var(--primary-subtle, #e6f4f1);
+    }
+    .landlord-arrow {
+      margin-left: auto;
+      color: var(--on-surface-variant);
+    }
+  }
   > div {
     min-width: 0;
     display: flex;

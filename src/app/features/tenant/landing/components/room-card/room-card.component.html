@@ -113,8 +113,19 @@
         }}</span>
       </div>
       <div class="room-card__host">
-        <div class="room-card__avatar">{{ hostInitials }}</div>
-        <span class="room-card__host-name">{{ hostName }}</span>
+        @if (hostId) {
+          <a
+            class="room-card__host-link"
+            [routerLink]="['/chu-tro', hostId]"
+            (click)="$event.stopPropagation()"
+          >
+            <div class="room-card__avatar">{{ hostInitials }}</div>
+            <span class="room-card__host-name">{{ hostName }}</span>
+          </a>
+        } @else {
+          <div class="room-card__avatar">{{ hostInitials }}</div>
+          <span class="room-card__host-name">{{ hostName }}</span>
+        }
       </div>
       @if (isApiRoom) {
         <div class="room-card__actions">

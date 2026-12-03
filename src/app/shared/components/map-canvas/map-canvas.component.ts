@@ -14,7 +14,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { MapTilerService } from '@services/maps/maptiler.service';
+import { GoongMapService } from '@services/maps/goong-map.service';
 import type { Map as LibreMap, Marker, Popup, GeoJSONSource } from 'maplibre-gl';
 import { Coordinates, MapBounds, MapPin } from '@model/maps/maps.model';
 import { LocationUtils } from '@shared/utils/location-utils';
@@ -42,6 +42,7 @@ import { LocationUtils } from '@shared/utils/location-utils';
       }
       .map-shell {
         position: relative;
+        height: 100%;
         min-height: 340px;
         background: var(--background);
         border: 1px solid var(--border);
@@ -86,7 +87,7 @@ import { LocationUtils } from '@shared/utils/location-utils';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MapCanvasComponent implements AfterViewInit, OnChanges {
-  readonly maps = inject(MapTilerService);
+  readonly maps = inject(GoongMapService);
   private readonly document = inject(DOCUMENT);
   private readonly destroy = inject(DestroyRef);
   @ViewChild('host', { static: true }) host!: ElementRef<HTMLElement>;
@@ -95,8 +96,11 @@ export class MapCanvasComponent implements AfterViewInit, OnChanges {
   @Input() userPosition: Coordinates | null = null;
   @Input() recenterToken = 0;
   @Input() editable = false;
+  @Input() pinsDraggable = true;
   @Input() disabled = false;
   @Input() radiusKm = 0;
+  @Input() originPoint: Coordinates | null = null;
+  @Input() routeCoordinates: [number, number][] = [];
   @Output() readonly positionChange = new EventEmitter<Coordinates>();
   @Output() readonly boundsChange = new EventEmitter<MapBounds>();
   @Output() readonly pinSelected = new EventEmitter<string>();
@@ -108,6 +112,7 @@ export class MapCanvasComponent implements AfterViewInit, OnChanges {
   private popup?: Popup;
   private lastCenter = '';
   private lastRadius = 0;
+  private lastRoute = '';
   private resizeObserver?: ResizeObserver;
   private loadTimeout?: ReturnType<typeof setTimeout>;
   private styleReady = false;
@@ -125,6 +130,7 @@ export class MapCanvasComponent implements AfterViewInit, OnChanges {
     this.styleReady = false;
     this.lastCenter = '';
     this.lastRadius = 0;
+    this.lastRoute = '';
   }
   ngAfterViewInit(): void {
     void this.initialize();
@@ -174,7 +180,6 @@ export class MapCanvasComponent implements AfterViewInit, OnChanges {
       map.on('moveend', () => this.emitBounds());
       map.on('style.load', () => {
         this.styleReady = true;
-        this.maps.localize(map);
       });
       map.on('click', (event) => {
         if (!this.editable || this.disabled) return;
@@ -262,7 +267,7 @@ export class MapCanvasComponent implements AfterViewInit, OnChanges {
       const marker = new this.library.Marker({
         element,
         anchor: 'bottom',
-        draggable: this.editable && !this.disabled,
+        draggable: this.editable && this.pinsDraggable && !this.disabled,
       })
         .setLngLat([pin.longitude, pin.latitude])
         .addTo(this.map);
@@ -292,7 +297,85 @@ export class MapCanvasComponent implements AfterViewInit, OnChanges {
         .addTo(this.map);
       this.markers.push(marker);
     }
+    const origin =
+      this.originPoint &&
+      LocationUtils.point(this.originPoint.latitude, this.originPoint.longitude);
+    if (origin) {
+      const element = this.document.createElement('button');
+      element.type = 'button';
+      element.className = 'rental-map-origin-marker';
+      element.setAttribute('aria-label', 'Điểm xuất phát; kéo để điều chỉnh');
+      element.title = 'Điểm xuất phát; kéo để điều chỉnh';
+      const icon = this.document.createElement('span');
+      icon.className = 'material-symbols-outlined';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = 'trip_origin';
+      element.append(icon);
+      const marker = new this.library.Marker({
+        element,
+        anchor: 'center',
+        draggable: this.editable && !this.disabled,
+      })
+        .setLngLat([origin.longitude, origin.latitude])
+        .addTo(this.map);
+      marker.on('dragend', () => {
+        if (!this.editable || this.disabled) return;
+        const position = marker.getLngLat().wrap();
+        const dragged = LocationUtils.point(position.lat, position.lng);
+        if (dragged) this.positionChange.emit(dragged);
+      });
+      this.markers.push(marker);
+    }
     this.updateRadius(point);
+    this.updateRoute();
+  }
+
+  private updateRoute(): void {
+    if (!this.map || !this.library) return;
+    const valid = this.routeCoordinates.length >= 2;
+    const data = {
+      type: 'FeatureCollection' as const,
+      features: valid
+        ? [
+            {
+              type: 'Feature' as const,
+              properties: {},
+              geometry: { type: 'LineString' as const, coordinates: this.routeCoordinates },
+            },
+          ]
+        : [],
+    };
+    const source = this.map.getSource('route-line') as GeoJSONSource | undefined;
+    if (source) source.setData(data);
+    else {
+      this.map.addSource('route-line', { type: 'geojson', data });
+      this.map.addLayer({
+        id: 'route-line-casing',
+        type: 'line',
+        source: 'route-line',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#ffffff', 'line-width': 8, 'line-opacity': 0.9 },
+      });
+      this.map.addLayer({
+        id: 'route-line',
+        type: 'line',
+        source: 'route-line',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': this.maps.config.markerColor, 'line-width': 5 },
+      });
+    }
+    const routeKey = valid
+      ? `${this.routeCoordinates[0].join(',')}|${this.routeCoordinates[this.routeCoordinates.length - 1].join(',')}|${this.routeCoordinates.length}`
+      : '';
+    if (valid && routeKey !== this.lastRoute) {
+      const bounds = new this.library.LngLatBounds(
+        this.routeCoordinates[0],
+        this.routeCoordinates[0],
+      );
+      for (const coord of this.routeCoordinates) bounds.extend(coord);
+      this.map.fitBounds(bounds, { padding: 56, maxZoom: 16 });
+    }
+    this.lastRoute = routeKey;
   }
 
   private updateRadius(point: Coordinates | null): void {
