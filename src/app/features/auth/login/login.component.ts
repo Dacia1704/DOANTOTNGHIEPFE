@@ -33,11 +33,17 @@ export class LoginComponent {
     remember: [true],
   });
 
+  constructor() {
+    const email = typeof history !== 'undefined' ? history.state?.email : undefined;
+    if (typeof email === 'string') this.form.controls.email.setValue(email);
+  }
+
   togglePassword(): void {
     this.showPassword.set(!this.showPassword());
   }
 
   submit(): void {
+    if (this.submitting()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -62,6 +68,13 @@ export class LoginComponent {
       },
       error: (err) => {
         this.submitting.set(false);
+        if (err?.error?.errorCode === 'EMAIL_NOT_VERIFIED') {
+          this.router.navigate(['/verify-email'], {
+            queryParamsHandling: 'preserve',
+            state: { email: email.trim().toLowerCase(), enterCode: true },
+          });
+          return;
+        }
         this.errorMessage.set(this.extractMessage(err));
       },
     });

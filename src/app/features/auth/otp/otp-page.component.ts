@@ -4,7 +4,6 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, interval } from 'rxjs';
 import { AuthService } from '@services/auth/auth.service';
-import { UserService } from '@services/identity/user.service';
 
 /** Shared OTP presentation; API calls remain separate for each purpose. */
 @Component({
@@ -15,11 +14,10 @@ import { UserService } from '@services/identity/user.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OtpPageComponent {
-  readonly auth = inject(AuthService);
+  private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly users = inject(UserService);
   readonly passwordMode = this.route.snapshot.data['purpose'] === 'password';
   readonly title = this.passwordMode ? 'Quên mật khẩu' : 'Xác thực email';
   readonly step = signal<'email' | 'otp' | 'success'>('email');
@@ -42,7 +40,8 @@ export class OtpPageComponent {
     control.get('newPassword')?.value !== control.get('confirmPassword')?.value ? { mismatch: true } : null });
 
   constructor() {
-    const initialEmail = typeof history !== 'undefined' ? history.state?.email : '';
+    const navigationState = typeof history !== 'undefined' ? history.state : undefined;
+    const initialEmail = navigationState?.email;
     this.emailForm.controls.email.setValue(typeof initialEmail === 'string' && initialEmail
       ? initialEmail : this.auth.session()?.email ?? '');
     if (this.passwordMode) {
@@ -51,12 +50,16 @@ export class OtpPageComponent {
       this.codeForm.controls.newPassword.updateValueAndValidity();
       this.codeForm.controls.confirmPassword.updateValueAndValidity();
       this.codeForm.updateValueAndValidity();
+    } else if (navigationState?.enterCode && this.emailForm.valid) {
+      this.step.set('otp');
+      if (typeof navigationState.otpSentAt === 'number') {
+        this.startCodeStep(navigationState.otpSentAt);
+      }
     }
     interval(1000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.tick());
   }
 
   get email(): string { return this.emailForm.controls.email.value.trim().toLowerCase(); }
-  readonly profileUrl = '/trang-ca-nhan';
 
   send(): void {
     this.emailForm.controls.email.setValue(this.email);
@@ -67,12 +70,8 @@ export class OtpPageComponent {
     const request = this.passwordMode ? this.auth.forgotPassword({ email: this.email }) : this.auth.sendVerifyEmail({ email: this.email });
     request.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false))).subscribe({
       next: () => {
-        this.deadlines.set(this.email, Date.now() + 60_000);
-        this.expiresAt = Date.now() + 300_000;
-        this.codeForm.controls.otp.reset();
-        this.tick();
-        this.step.set('otp');
-        this.notice.set(this.passwordMode ? 'Nếu email tồn tại trong hệ thống, mã OTP đã được gửi.' : 'Mã xác thực đã được gửi. Vui lòng kiểm tra cả thư rác.');
+        this.startCodeStep(Date.now());
+        if (this.passwordMode) this.notice.set('Nếu email tồn tại trong hệ thống, mã OTP đã được gửi.');
       },
       error: err => this.fail(err),
     });
@@ -88,15 +87,11 @@ export class OtpPageComponent {
       : this.auth.verifyEmail({ email: this.email, otp });
     request.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false))).subscribe({
       next: () => {
-        if (this.passwordMode) this.auth.clearSession(false);
+        if (this.passwordMode || this.auth.session()?.email.toLowerCase() === this.email) {
+          this.auth.clearSession(false);
+        }
         this.codeForm.reset();
         this.step.set('success');
-        // Refresh the authenticated user's profile only when verifying their own email.
-        if (!this.passwordMode && this.auth.session()?.email.toLowerCase() === this.email) {
-          this.users.getMe().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-            error: () => this.notice.set('Email đã được xác thực. Hãy mở lại hồ sơ để tải trạng thái mới.'),
-          });
-        }
       },
       error: err => {
         this.fail(err);
@@ -111,6 +106,14 @@ export class OtpPageComponent {
     this.codeForm.reset();
     this.error.set('');
     this.notice.set('');
+  }
+
+  private startCodeStep(sentAt: number): void {
+    this.deadlines.set(this.email, sentAt + 60_000);
+    this.expiresAt = sentAt + 300_000;
+    this.codeForm.controls.otp.reset();
+    this.tick();
+    this.step.set('otp');
   }
 
   private tick(): void {

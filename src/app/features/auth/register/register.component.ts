@@ -20,7 +20,7 @@ interface RegisterFormControls {
  * Trang đăng ký (TENANT hoặc LANDLORD).
  *  - FullName, email, phone (VN format), password + confirm + strength, citizenId optional.
  *  - Role select (TENANT/LANDLORD) — backend chỉ chấp nhận 2 giá trị này.
- *  - Submit → AuthService.register() → landing page khi thành công.
+ *  - Đăng ký thành công thì chuyển sang nhập mã xác thực email.
  */
 @Component({
   selector: 'app-register',
@@ -81,6 +81,7 @@ export class RegisterComponent {
   }
 
   submit(): void {
+    if (this.submitting()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -98,10 +99,15 @@ export class RegisterComponent {
       citizenId: v.citizenId || undefined,
       roleCode: v.roleCode,
     }).subscribe({
-      next: () => {
+      next: (registration) => {
         this.submitting.set(false);
-        this.router.navigateByUrl(this.auth.homeUrl());
-        this.router.navigate(['/verify-email'], { state: { email: v.email.trim().toLowerCase() } });
+        this.router.navigate(['/verify-email'], {
+          state: {
+            email: registration.email,
+            enterCode: registration.emailVerificationRequired,
+            otpSentAt: Date.now(),
+          },
+        });
       },
       error: (err) => {
         this.submitting.set(false);
