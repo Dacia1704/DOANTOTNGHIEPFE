@@ -10,7 +10,7 @@ import { LoginRequest } from '@model/auth/request/login-request';
 import { RegisterRequest } from '@model/auth/request/register-request';
 import { RefreshTokenResponse } from '@model/auth/response/refresh-token-response';
 import { AuthMapper } from '@model/auth/auth.mapper';
-import { AuthSession, RoleCode } from '@model/auth/auth.model';
+import { AuthSession, RegistrationResult, RoleCode } from '@model/auth/auth.model';
 import {
   EmailOtpRequest,
   VerifyEmailRequest,
@@ -28,7 +28,7 @@ export class AuthService {
 
   /**
    * Session hiện tại ở dạng signal — component nào cũng có thể đọc reactive.
-   * Khi login/register thành công hoặc logout sẽ cập nhật signal → header đổi ngay.
+   * Khi đăng nhập hoặc đăng xuất, signal cập nhật trạng thái trên header.
    */
   private readonly _session = signal<AuthSession | null>(this.restoreFromStorage());
 
@@ -111,10 +111,9 @@ export class AuthService {
   }
 
   /** API: đăng ký tài khoản mới (TENANT hoặc LANDLORD). */
-  register(request: RegisterRequest): Observable<AuthSession> {
+  register(request: RegisterRequest): Observable<RegistrationResult> {
     return this.http.post<ApiResponse<RegisterResponse>>(`${this.api}/register`, request).pipe(
       map((res) => AuthMapper.fromRegisterResponse(res.data)),
-      tap((session) => this.persistSession(session)),
     );
   }
 

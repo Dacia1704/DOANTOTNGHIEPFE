@@ -15,6 +15,5 @@ export interface RegisterResponse {
   /** Authorities đầy đủ: ROLE_TENANT + các permission tương ứng */
   authorities: string[];
 
-  accessToken: string;
-  refreshToken: string;
+  emailVerificationRequired: boolean;
 }

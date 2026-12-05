@@ -20,6 +20,11 @@ export enum UserStatus {
   BLOCKED = 'BLOCKED',
 }
 
+export interface RegistrationResult {
+  email: string;
+  emailVerificationRequired: boolean;
+}
+
 /**
  * Phiên đăng nhập hiện tại của user.
  * Được AuthService lưu vào signal + localStorage, các component (header, account)

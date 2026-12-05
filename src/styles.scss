@@ -22,6 +22,16 @@ html {
 // =========================================================
 
 :root {
+  /* Email verification uses a scoped dark palette. */
+  --email-verification-background: #101413;
+  --email-verification-surface: #191e1c;
+  --email-verification-icon-surface: #252d29;
+  --email-verification-input: #0c110f;
+  --email-verification-outline: #4b5550;
+  --email-verification-text: #edf5f1;
+  --email-verification-muted: #b8c7bf;
+  --email-verification-primary: #0d7e75;
+
   /* =========================================================
      Primary Colors - Teal (Trust, Safety, Verified)
      ========================================================= */

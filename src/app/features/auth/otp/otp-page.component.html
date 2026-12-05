@@ -1,5 +1,12 @@
-<div class="otp-page">
-  <nav aria-label="Điều hướng"><a routerLink="/">Trang chủ</a><span aria-hidden="true"> / </span>{{ title }}</nav>
+<div class="otp-page" [class.email-verification]="!passwordMode">
+  <nav aria-label="Điều hướng">
+    <a routerLink="/">
+      @if (!passwordMode) { <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span> }
+      Trang chủ
+    </a>
+    @if (passwordMode) { <span aria-hidden="true"> / </span> }
+    <span class="current-page" aria-current="page">{{ title }}</span>
+  </nav>
   <section class="otp-card" aria-labelledby="otp-title">
     <span class="material-symbols-outlined hero-icon" aria-hidden="true">{{ step() === 'success' ? 'check_circle' : passwordMode ? 'lock_reset' : 'mark_email_read' }}</span>
     <p class="eyebrow">Bảo mật tài khoản TroTot.vn</p>
@@ -20,7 +27,7 @@
       <form [formGroup]="codeForm" (ngSubmit)="submit()" novalidate>
         <label for="otp-code">Mã OTP</label>
         <input id="otp-code" class="otp-input" type="text" formControlName="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" [readOnly]="busy()" [attr.aria-invalid]="codeForm.controls.otp.touched && codeForm.controls.otp.invalid" aria-describedby="code-help" />
-        <small id="code-help">{{ expiry() > 0 ? 'Mã có hiệu lực tối đa 5 phút. Còn khoảng ' + expiry() + ' giây.' : 'Mã có thể đã hết hạn. Vui lòng gửi lại mã.' }}</small>
+        <small id="code-help">{{ expiry() > 0 ? 'Mã có hiệu lực tối đa 5 phút. Còn khoảng ' + expiry() + ' giây.' : 'Mã có hiệu lực 5 phút kể từ khi gửi. Bạn có thể yêu cầu mã mới.' }}</small>
         @if (codeForm.controls.otp.touched && codeForm.controls.otp.invalid) { <small class="field-error">Nhập đủ 6 chữ số của mã OTP.</small> }
         @if (passwordMode) {
           <label for="new-password">Mật khẩu mới</label>
@@ -37,13 +44,11 @@
       <button class="text-button resend" type="button" (click)="send()" [disabled]="busy() || remaining() > 0">{{ remaining() > 0 ? 'Gửi lại mã sau ' + remaining() + ' giây' : 'Gửi lại mã OTP' }}</button>
       <small>Mã mới sẽ thay thế mã cũ. Vui lòng kiểm tra cả thư rác.</small>
     } @else {
-      <p>{{ passwordMode ? 'Mật khẩu đã được cập nhật. Vui lòng đăng nhập lại để tiếp tục.' : 'Cảm ơn bạn đã xác nhận địa chỉ email.' }}</p>
-      @if (!passwordMode && auth.isLoggedIn()) { <a class="primary" [routerLink]="profileUrl">Về hồ sơ cá nhân</a> }
-      @else { <a class="primary" routerLink="/login">Đăng nhập</a> }
+      <p>{{ passwordMode ? 'Mật khẩu đã được cập nhật. Vui lòng đăng nhập lại để tiếp tục.' : 'Bạn có thể đăng nhập bằng email đã xác thực.' }}</p>
+      <a class="primary" routerLink="/login" queryParamsHandling="preserve" [state]="{ email }">Đăng nhập</a>
     }
     @if (step() !== 'success') {
-      <a class="back" routerLink="/login">Quay lại đăng nhập</a>
-      @if (!passwordMode && auth.isLoggedIn()) { <a class="back" [routerLink]="profileUrl">Xác thực sau</a> }
+      <a class="back login-link" routerLink="/login" queryParamsHandling="preserve" [state]="{ email }">Quay lại đăng nhập</a>
     }
   </section>
 </div>
