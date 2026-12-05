@@ -25,12 +25,27 @@
           }}</span>
         </div>
         @if (auth.session()?.id !== person.id) {
-          <button class="follow" [disabled]="busy() || profileLoading()" (click)="follow()">
-            <span class="material-symbols-outlined">{{
-              person.following ? 'person_check' : 'person_add'
-            }}</span
-            >{{ person.following ? 'Đang theo dõi' : 'Theo dõi' }}
-          </button>
+          <div class="profile-actions">
+            <button
+              type="button"
+              class="message"
+              [disabled]="profileLoading()"
+              (click)="message()"
+            >
+              <span class="material-symbols-outlined">chat</span>Nhắn tin
+            </button>
+            <button
+              type="button"
+              class="follow"
+              [disabled]="busy() || profileLoading()"
+              (click)="follow()"
+            >
+              <span class="material-symbols-outlined">{{
+                person.following ? 'person_check' : 'person_add'
+              }}</span
+              >{{ person.following ? 'Đang theo dõi' : 'Theo dõi' }}
+            </button>
+          </div>
         }
       </div>
       <div class="profile-layout">

@@ -94,14 +94,37 @@ button:disabled {
   color: var(--text-secondary);
   font-size: 14px;
 }
-.follow {
+.profile-actions {
   display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: 38px;
+  flex-wrap: wrap;
+}
+.message,
+.follow {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+  font-weight: 600;
+}
+.message {
+  background: var(--primary-subtle);
+  color: var(--primary);
+  border: 1px solid var(--primary-fixed);
+  transition: background-color 0.15s ease;
+  &:hover:not(:disabled) {
+    background: var(--surface-container-low);
+  }
+}
+.follow {
   background: var(--primary);
   color: var(--surface);
-  margin-top: 38px;
+  transition: background-color 0.15s ease;
+  &:hover:not(:disabled) {
+    background: var(--primary-hover);
+  }
 }
 .profile-layout {
   display: grid;

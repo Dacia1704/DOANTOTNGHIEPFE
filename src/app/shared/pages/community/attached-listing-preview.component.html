@@ -98,7 +98,12 @@
   <footer>
     <button type="button" class="back" (click)="dialogRef.close()">Đóng</button>
     @if (listing()) {
-      <a class="open-details" [routerLink]="['/tro', data.listingId]" (click)="dialogRef.close()"
+      <a
+        class="open-details"
+        [routerLink]="['/tro', data.listingId]"
+        target="_blank"
+        rel="noopener noreferrer"
+        (click)="dialogRef.close()"
         >Mở chi tiết<span class="material-symbols-outlined" aria-hidden="true"
           >arrow_forward</span
         ></a

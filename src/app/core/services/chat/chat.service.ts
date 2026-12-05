@@ -4,7 +4,12 @@ import { Client, StompConfig } from '@stomp/stompjs';
 import { Observable, Subject, filter, map, mergeMap, race, take, throwError, timeout } from 'rxjs';
 import { environment } from '@environments/environment';
 import { ApiResponse, PageResponse } from '@model/api-response';
-import { ChatConversation, ChatMessage, ChatMessagePage } from '@model/chat/chat.model';
+import {
+  ChatConversation,
+  ChatLinkPreview,
+  ChatMessage,
+  ChatMessagePage,
+} from '@model/chat/chat.model';
 import { ChatMapper } from '@model/chat/chat.mapper';
 import { ChatConversationResponse, ChatMessageResponse } from '@model/chat/response/chat-response';
 import { AuthService } from '../auth/auth.service';
@@ -120,6 +125,13 @@ export class ChatService {
     this.consumers.update((value) => Math.max(0, value - 1));
   }
 
+  getLinkPreview(url: string): Observable<ChatLinkPreview | null> {
+    const params = new HttpParams().set('url', url);
+    return this.http
+      .get<ApiResponse<ChatLinkPreview | null>>(`${this.api}/link-preview`, { params })
+      .pipe(map(({ data }) => data ?? null));
+  }
+
   getConversations(): Observable<ChatConversation[]> {
     return this.http
       .get<ApiResponse<ChatConversationResponse[]>>(`${this.api}/conversations`)
@@ -130,6 +142,15 @@ export class ChatService {
     return this.http
       .post<ApiResponse<ChatConversationResponse>>(
         `${this.api}/conversations/listing/${encodeURIComponent(listingId)}`,
+        {},
+      )
+      .pipe(map(({ data }) => ChatMapper.conversation(data)));
+  }
+
+  openDirect(recipientId: string): Observable<ChatConversation> {
+    return this.http
+      .post<ApiResponse<ChatConversationResponse>>(
+        `${this.api}/conversations/direct/${encodeURIComponent(recipientId)}`,
         {},
       )
       .pipe(map(({ data }) => ChatMapper.conversation(data)));

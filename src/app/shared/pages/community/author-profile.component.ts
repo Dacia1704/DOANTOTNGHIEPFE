@@ -13,6 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { CommunityService } from '@services/community/community.service';
 import { AuthService } from '@services/auth/auth.service';
+import { ChatWidgetService } from '@services/chat/chat-widget.service';
 import { CommunityAuthor, CommunityPost } from '@model/community/community.model';
 import { PostCardComponent } from './post-card.component';
 
@@ -28,6 +29,7 @@ export class AuthorProfileComponent implements OnInit {
   readonly dialogRef = inject(DialogRef);
   readonly auth = inject(AuthService);
   private readonly api = inject(CommunityService);
+  private readonly chatWidget = inject(ChatWidgetService);
   private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
   readonly profile = signal<CommunityAuthor | null>(null);
@@ -88,6 +90,17 @@ export class AuthorProfileComponent implements OnInit {
         },
         error: () => this.postError.set('Không tải được bài viết. Vui lòng thử lại.'),
       });
+  }
+  message(): void {
+    const person = this.profile();
+    if (!person || this.auth.session()?.id === person.id) return;
+    if (!this.auth.isLoggedIn()) {
+      this.dialogRef.close();
+      void this.router.navigate(['/dang-nhap']);
+      return;
+    }
+    this.dialogRef.close();
+    this.chatWidget.openDirect(person.id);
   }
   follow() {
     const profile = this.profile();

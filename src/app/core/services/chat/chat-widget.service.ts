@@ -2,6 +2,7 @@ import { Injectable, signal } from '@angular/core';
 
 export interface ChatTarget {
   listingId?: string;
+  recipientId?: string;
   conversationId?: string;
   support?: boolean;
 }
@@ -20,6 +21,9 @@ export class ChatWidgetService {
   }
   openListing(listingId: string): void {
     this.open({ listingId });
+  }
+  openDirect(recipientId: string): void {
+    this.open({ recipientId });
   }
   open(target: ChatTarget): void {
     this.target.set(target);

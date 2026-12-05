@@ -37,12 +37,12 @@
             [attr.aria-current]="selected()?.id === item.id ? 'true' : null"
             (click)="selectConversation(item)"
           >
-            <span class="avatar" [class.support]="!item.listing">
+            <span class="avatar" [class.support]="isSupportConversation(item)">
               @if (item.otherUser?.avatarUrl) {
                 <img [src]="images.toImageSrc(item.otherUser?.avatarUrl)" alt="" />
               } @else {
                 <span class="material-symbols-outlined" aria-hidden="true">{{
-                  item.listing ? 'person' : 'support_agent'
+                  isSupportConversation(item) ? 'support_agent' : 'person'
                 }}</span>
               }
             </span>
@@ -51,7 +51,10 @@
                 >{{ conversationName(item) }}
                 <time>{{ item.lastMessageAt | date: 'HH:mm' : '+0700' }}</time></span
               ><span class="conversation-context">{{
-                item.listing?.title || 'Hỗ trợ từ quản trị viên'
+                item.listing?.title ||
+                  (isSupportConversation(item)
+                    ? 'Hỗ trợ từ quản trị viên'
+                    : 'Tin nhắn cộng đồng')
               }}</span
               ><span class="last-message">{{
                 item.lastMessage?.messageType === 'IMAGE'
@@ -93,9 +96,9 @@
           >
             <span class="material-symbols-outlined">arrow_back</span>
           </button>
-          <span class="avatar" [class.support]="!current.listing"
+          <span class="avatar" [class.support]="isSupportConversation(current)"
             ><span class="material-symbols-outlined" aria-hidden="true">{{
-              current.listing ? 'person' : 'support_agent'
+              isSupportConversation(current) ? 'support_agent' : 'person'
             }}</span></span
           >
           <div>
@@ -122,7 +125,7 @@
               ><small>BẠN ĐANG TRAO ĐỔI VỀ</small><strong>{{ listing.title }}</strong></span
             ><span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span></a
           >
-        } @else {
+        } @else if (isSupportConversation(current)) {
           <div class="support-context">
             <span class="material-symbols-outlined" aria-hidden="true">verified_user</span>Hãy mô tả
             vấn đề bạn cần hỗ trợ. Quản trị viên sẽ phản hồi trong cuộc trò chuyện này.
@@ -170,7 +173,28 @@
                     loading="lazy"
                   />
                 } @else {
-                  <p>{{ message.content }}</p>
+                  <p>
+                    @for (seg of messageSegments(message.content); track $index) {
+                      @if (seg.isUrl) {
+                        <a
+                          class="message-link"
+                          [href]="seg.text"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          >{{ seg.text }}</a
+                        >
+                      } @else {
+                        {{ seg.text }}
+                      }
+                    }
+                  </p>
+                  @if (extractListingLink(message.content); as link) {
+                    <app-chat-listing-preview
+                      [listingId]="link.listingId"
+                      [url]="link.url"
+                      [mine]="message.sender.id === auth.session()?.id"
+                    />
+                  }
                 }
               </div>
               @if (message.createdAt; as sentAt) {

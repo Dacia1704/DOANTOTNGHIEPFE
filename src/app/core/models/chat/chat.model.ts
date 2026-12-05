@@ -28,3 +28,11 @@ export interface ChatMessagePage {
   page: number;
   totalPages: number;
 }
+
+export interface ChatLinkPreview {
+  url: string;
+  title: string;
+  description: string | null;
+  image: string | null;
+  host: string;
+}

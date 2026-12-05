@@ -36,6 +36,7 @@ export class ChatWidgetComponent {
   private previousUserId = this.auth.session()?.id;
   readonly queryParams = computed(() => ({
     listing: this.widget.target().listingId,
+    recipient: this.widget.target().recipientId,
     conversation: this.widget.target().conversationId,
     support: this.widget.target().support ? '1' : undefined,
   }));

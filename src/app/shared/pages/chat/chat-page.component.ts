@@ -33,10 +33,25 @@ import { ChatService } from '@services/chat/chat.service';
 import { ChatTarget, ChatWidgetService } from '@services/chat/chat-widget.service';
 import { RoleCode } from '@model/auth/auth.model';
 import { ImageUtils } from '@shared/utils/image-utils';
+import { ChatListingPreviewComponent } from './chat-listing-preview.component';
+
+const URL_REGEX = /(https?:\/\/[^\s<>"']+)/gi;
+const LISTING_LINK_REGEX =
+  /(https?:\/\/[^\s<>"']+\/tro\/([a-zA-Z0-9-]+)(?:[/?#][^\s<>"']*)?)/i;
+
+export interface MessageSegment {
+  text: string;
+  isUrl: boolean;
+}
+
+export interface ListingLinkMatch {
+  listingId?: string;
+  url: string;
+}
 
 @Component({
   selector: 'app-chat-page',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, ChatListingPreviewComponent],
   templateUrl: './chat-page.component.html',
   styleUrl: './chat-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -84,14 +99,45 @@ export class ChatPageComponent implements OnInit {
     return this.auth.hasAnyRole([RoleCode.TENANT, RoleCode.LANDLORD]);
   }
 
+  isSupportConversation(conversation: ChatConversation): boolean {
+    return (
+      !conversation.listing &&
+      this.canUseSupport &&
+      !!conversation.otherUser?.roles?.includes(RoleCode.ADMIN)
+    );
+  }
+
   get inboxConversations(): ChatConversation[] {
-    return this.conversations().filter((item) => !!item.listing || !this.canUseSupport);
+    return this.conversations().filter((item) => !this.isSupportConversation(item));
   }
 
   conversationName(conversation: ChatConversation): string {
-    return !conversation.listing && this.canUseSupport
+    return this.isSupportConversation(conversation)
       ? 'Hỗ trợ Trọ Tốt'
       : conversation.otherUser?.fullName || 'Người tham gia';
+  }
+
+  messageSegments(content: string | null | undefined): MessageSegment[] {
+    if (!content) return [];
+    const parts = content.split(URL_REGEX);
+    return parts
+      .filter((part) => part.length > 0)
+      .map((part) => ({
+        text: part,
+        isUrl: /^https?:\/\//i.test(part),
+      }));
+  }
+
+  extractListingLink(content: string | null | undefined): ListingLinkMatch | null {
+    if (!content) return null;
+    const urlMatch = /(https?:\/\/[^\s<>"']+)/i.exec(content);
+    if (!urlMatch) return null;
+    const url = urlMatch[1];
+    const listingMatch = LISTING_LINK_REGEX.exec(url);
+    return {
+      url,
+      listingId: listingMatch ? listingMatch[2] : undefined,
+    };
   }
 
   ngOnInit(): void {
@@ -144,6 +190,7 @@ export class ChatPageComponent implements OnInit {
       : this.route.queryParamMap.pipe(
           map((params) => ({
             listingId: params.get('listing') ?? undefined,
+            recipientId: params.get('recipient') ?? undefined,
             conversationId: params.get('conversation') ?? undefined,
             support: params.get('support') === '1',
           })),
@@ -167,13 +214,15 @@ export class ChatPageComponent implements OnInit {
               const listingId = target.listingId;
               return listingId
                 ? this.chat.openListing(listingId)
-                : target.support
-                  ? this.chat.openSupport()
-                  : of(
-                      items.find((item) => item.id === target.conversationId) ??
-                        (this.compact ? null : items[0]) ??
-                        null,
-                    );
+                : target.recipientId
+                  ? this.chat.openDirect(target.recipientId)
+                  : target.support
+                    ? this.chat.openSupport()
+                    : of(
+                        items.find((item) => item.id === target.conversationId) ??
+                          (this.compact ? null : items[0]) ??
+                          null,
+                      );
             }),
             catchError((err) => {
               this.error.set(

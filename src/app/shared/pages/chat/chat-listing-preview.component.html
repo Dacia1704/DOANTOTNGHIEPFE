@@ -1,0 +1,38 @@
+@if (loading()) {
+  <div class="preview-skeleton" [class.mine]="mine()" aria-hidden="true">
+    <span class="thumb-skeleton"></span>
+    <span class="lines-skeleton">
+      <span></span>
+      <span></span>
+    </span>
+  </div>
+} @else if (preview(); as item) {
+  <a
+    class="listing-preview-card"
+    [class.mine]="mine()"
+    [href]="url()"
+    target="_blank"
+    rel="noopener noreferrer"
+  >
+    @if (item.image && !imageFailed()) {
+      <img
+        class="preview-thumb"
+        [src]="item.image"
+        [alt]="item.title"
+        loading="lazy"
+        (error)="imageFailed.set(true)"
+      />
+    } @else {
+      <span class="preview-thumb fallback" aria-hidden="true">
+        <span class="material-symbols-outlined">{{ listingId() ? 'apartment' : 'link' }}</span>
+      </span>
+    }
+    <span class="preview-meta">
+      <strong class="preview-title">{{ item.title }}</strong>
+      @if (item.subtitle) {
+        <span class="preview-sub">{{ item.subtitle }}</span>
+      }
+      <span class="preview-host">{{ item.host }}</span>
+    </span>
+  </a>
+}

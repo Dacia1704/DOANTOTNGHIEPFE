@@ -123,25 +123,42 @@
         }
       </div>
     }
-    @for (listing of p.listings; track listing.id) {
-      <div class="listing">
-        <span class="material-symbols-outlined">apartment</span>
-        <div>
-          <small>TIN PHÒNG ĐÍNH KÈM</small>
+    @if (p.listings.length) {
+      <div class="attached-listings">
+        @for (listing of p.listings; track listing.id) {
           @if (listing.available) {
             <button
               type="button"
-              class="listing-preview-link"
+              class="listing-card"
               aria-haspopup="dialog"
               (click)="openListingPreview(listing)"
             >
-              {{ listing.title }}
+              <span class="listing-icon" aria-hidden="true">
+                <span class="material-symbols-outlined">apartment</span>
+              </span>
+              <span class="listing-body">
+                <span class="listing-eyebrow">
+                  <span class="listing-dot" aria-hidden="true"></span>
+                  TIN PHÒNG ĐÍNH KÈM
+                </span>
+                <span class="listing-title">{{ listing.title }}</span>
+              </span>
+              <span class="listing-action" aria-hidden="true">
+                <span class="material-symbols-outlined">arrow_outward</span>
+              </span>
             </button>
           } @else {
-            <span>Tin không còn khả dụng</span>
+            <div class="listing-card is-unavailable" aria-disabled="true">
+              <span class="listing-icon" aria-hidden="true">
+                <span class="material-symbols-outlined">domain_disabled</span>
+              </span>
+              <span class="listing-body">
+                <span class="listing-eyebrow">TIN PHÒNG ĐÍNH KÈM</span>
+                <span class="listing-title">Tin không còn khả dụng</span>
+              </span>
+            </div>
           }
-        </div>
-        <span>↗</span>
+        }
       </div>
     }
     <div class="counts">
