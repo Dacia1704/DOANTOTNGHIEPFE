@@ -1,6 +1,6 @@
 import { LoginResponse } from './response/login-response';
 import { RegisterResponse } from './response/register-response';
-import { AuthSession, RoleCode, UserStatus } from './auth.model';
+import { AuthSession, RegistrationResult, RoleCode, UserStatus } from './auth.model';
 
 /**
  * Mapper giữa DTO (raw backend JSON) và Model (component-facing).
@@ -24,20 +24,10 @@ export class AuthMapper {
     };
   }
 
-  static fromRegisterResponse(dto: RegisterResponse): AuthSession {
+  static fromRegisterResponse(dto: RegisterResponse): RegistrationResult {
     return {
-      id: dto.id,
       email: dto.email,
-      phone: dto.phone,
-      fullName: dto.fullName,
-      // Register chưa trả avatarUrl trong BE, để undefined để UI tự fallback.
-      avatarUrl: undefined,
-      status: AuthMapper.mapStatus(dto.status),
-      // Register chỉ gán đúng 1 vai trò.
-      roles: [AuthMapper.mapRole(dto.roleCode)],
-      authorities: dto.authorities ?? [],
-      accessToken: dto.accessToken,
-      refreshToken: dto.refreshToken,
+      emailVerificationRequired: dto.emailVerificationRequired,
     };
   }
 
