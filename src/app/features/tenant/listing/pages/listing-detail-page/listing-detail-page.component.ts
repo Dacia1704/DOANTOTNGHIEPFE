@@ -15,6 +15,7 @@ import { EMPTY, Subject, catchError, finalize, switchMap } from 'rxjs';
 import { PublicListing } from '@model/public-listing/public-listing.model';
 import { Room, RoomRentalStatus } from '@model/room/room.model';
 import { PublicListingService } from '@services/listing/public-listing.service';
+import { SavedListingService } from '@services/listing/saved-listing.service';
 import { AuthService } from '@services/auth/auth.service';
 import { RoleCode } from '@model/auth/auth.model';
 import { ChatWidgetService } from '@services/chat/chat-widget.service';
@@ -70,6 +71,7 @@ const AMENITY_SUBTITLES: [RegExp, string][] = [
 })
 export class ListingDetailPageComponent implements OnInit {
   private readonly service = inject(PublicListingService);
+  private readonly savedService = inject(SavedListingService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly dialogs = inject(MatDialog);
@@ -274,6 +276,14 @@ export class ListingDetailPageComponent implements OnInit {
     }
     if (!this.auth.hasAnyRole([RoleCode.TENANT])) return;
     void this.router.navigate(['/tro', listing.id, 'dat-phong', room.id]);
+  }
+
+  isSaved(listingId: string): boolean {
+    return this.savedService.isSaved(listingId);
+  }
+
+  toggleSave(listingId: string): void {
+    this.savedService.toggle(listingId, this.router.url);
   }
 
   chatWithLandlord(): void {

@@ -4,14 +4,6 @@ import { map } from 'rxjs';
 import { environment } from '@environments/environment';
 import { ApiResponse } from '@model/api-response';
 
-export interface NearbyPlace {
-  id: string;
-  name: string;
-  category: string;
-  address: string | null;
-  latitude: number;
-  longitude: number;
-}
 export interface TenantPreferences {
   tenantType: string | null;
   occupants: number | null;
@@ -23,7 +15,6 @@ export interface TenantPreferences {
   priceMax: number | null;
   areaMin: number | null;
   areaMax: number | null;
-  anchorPlaceId: string | null;
   anchorLabel: string | null;
   anchorLatitude: number | null;
   anchorLongitude: number | null;
@@ -44,12 +35,5 @@ export class TenantPreferencesService {
   }
   save(body: TenantPreferences) {
     return this.http.put<ApiResponse<TenantPreferences>>(this.url, body).pipe(map((r) => r.data));
-  }
-  places(q = '', category = '') {
-    return this.http
-      .get<ApiResponse<NearbyPlace[]>>(`${environment.apiUrl}/nearby-places`, {
-        params: { q, category },
-      })
-      .pipe(map((r) => r.data));
   }
 }

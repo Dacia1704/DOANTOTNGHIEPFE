@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  HostListener,
   computed,
   inject,
   signal,
@@ -11,9 +13,6 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import {
-  Subject,
-  debounceTime,
-  distinctUntilChanged,
   finalize,
   forkJoin,
   switchMap,
@@ -23,7 +22,6 @@ import {
 import {
   TenantPreferencesService,
   TenantPreferences,
-  NearbyPlace,
 } from '@services/identity/tenant-preferences.service';
 import { AddressService } from '@services/address/address.service';
 import { AmenityService } from '@services/room/amenity.service';
@@ -35,6 +33,8 @@ import { RoomType } from '@model/room-type/room-type.model';
 import { Coordinates, MapPlace } from '@model/maps/maps.model';
 import { MapCanvasComponent } from '@shared/components/map-canvas/map-canvas.component';
 import { MapPlaceSearchComponent } from '@shared/components/map-place-search/map-place-search.component';
+
+export type WardSortMode = 'nearest' | 'name' | 'selected';
 
 @Component({
   selector: 'app-tenant-preferences',
@@ -51,20 +51,88 @@ export class TenantPreferencesComponent {
   private readonly destroy = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(MatSnackBar);
-  private readonly query = new Subject<string>();
+  private readonly host = inject(ElementRef<HTMLElement>);
   readonly loading = signal(true);
   readonly busy = signal(false);
   readonly loadError = signal('');
-  readonly placesError = signal('');
-  readonly placesLoading = signal(false);
   readonly wardError = signal('');
   readonly saved = signal(false);
   readonly provinces = signal<Province[]>([]);
   readonly wards = signal<Ward[]>([]);
   readonly amenities = signal<Amenity[]>([]);
   readonly types = signal<RoomType[]>([]);
-  readonly places = signal<NearbyPlace[]>([]);
+  readonly provinceDropdownOpen = signal(false);
+  readonly wardSortDropdownOpen = signal(false);
+  readonly provinceQuery = signal('');
+  readonly wardQuery = signal('');
+  readonly wardSort = signal<WardSortMode>('nearest');
+  readonly wardSortLabel = computed(() => {
+    switch (this.effectiveWardSort()) {
+      case 'nearest':
+        return 'Gần điểm đã chọn nhất';
+      case 'selected':
+        return 'Đã chọn trước';
+      default:
+        return 'Tên A → Z';
+    }
+  });
+  readonly selectedProvinceId = signal<string | null>(null);
+  readonly selectedWardIds = signal<string[]>([]);
+  readonly selectedProvinceLabel = computed(() => {
+    const id = this.selectedProvinceId();
+    if (!id) return 'Không giới hạn';
+    return this.provinces().find((p) => p.id === id)?.name || 'Không giới hạn';
+  });
+  readonly filteredProvinces = computed(() => {
+    const q = this.normalizeSearch(this.provinceQuery());
+    const list = this.provinces();
+    return q ? list.filter((p) => this.normalizeSearch(p.name).includes(q)) : list;
+  });
   readonly point = signal<Coordinates | null>(null);
+  readonly effectiveWardSort = computed<WardSortMode>(() => {
+    const mode = this.wardSort();
+    if (mode === 'nearest' && !this.point()) return 'name';
+    return mode;
+  });
+  readonly filteredWards = computed(() => {
+    const q = this.normalizeSearch(this.wardQuery());
+    const anchor = this.point();
+    const selectedSet = new Set(this.selectedWardIds());
+    const mode = this.effectiveWardSort();
+
+    const mapped = this.wards()
+      .filter((w) => !q || this.normalizeSearch(w.name).includes(q))
+      .map((ward) => ({
+        ward,
+        distanceKm:
+          anchor && ward.centroidLat != null && ward.centroidLng != null
+            ? this.haversineKm(
+                anchor.latitude,
+                anchor.longitude,
+                Number(ward.centroidLat),
+                Number(ward.centroidLng),
+              )
+            : null,
+      }));
+
+    mapped.sort((a, b) => {
+      if (mode === 'selected') {
+        const aSel = selectedSet.has(a.ward.id) ? 0 : 1;
+        const bSel = selectedSet.has(b.ward.id) ? 0 : 1;
+        if (aSel !== bSel) return aSel - bSel;
+        if (a.distanceKm != null && b.distanceKm != null) return a.distanceKm - b.distanceKm;
+        return a.ward.name.localeCompare(b.ward.name, 'vi');
+      }
+      if (mode === 'nearest' && anchor) {
+        if (a.distanceKm != null && b.distanceKm != null) return a.distanceKm - b.distanceKm;
+        if (a.distanceKm != null) return -1;
+        if (b.distanceKm != null) return 1;
+      }
+      return a.ward.name.localeCompare(b.ward.name, 'vi');
+    });
+
+    return mapped;
+  });
   readonly pins = computed(() =>
     this.point() ? [{ ...this.point()!, id: 'location', title: 'Địa điểm muốn ở gần' }] : [],
   );
@@ -90,7 +158,6 @@ export class TenantPreferencesComponent {
       ]),
       areaMin: this.fb.control<number | null>(null, [Validators.min(0), Validators.max(999999.99)]),
       areaMax: this.fb.control<number | null>(null, [Validators.min(0), Validators.max(999999.99)]),
-      anchorPlaceId: this.fb.control<string | null>(null),
       anchorLabel: this.fb.control<string | null>(null, Validators.maxLength(255)),
       anchorLatitude: this.fb.control<number | null>(null, [
         Validators.min(-90),
@@ -130,29 +197,12 @@ export class TenantPreferencesComponent {
   );
 
   constructor() {
-    this.query
-      .pipe(
-        debounceTime(300),
-        distinctUntilChanged(),
-        switchMap((q) => {
-          this.placesLoading.set(true);
-          this.placesError.set('');
-          return this.api.places(q).pipe(
-            catchError(() => {
-              this.placesError.set(
-                'Không tải được danh mục địa điểm. Bạn vẫn có thể chấm trên bản đồ.',
-              );
-              return of([] as NearbyPlace[]);
-            }),
-            finalize(() => this.placesLoading.set(false)),
-          );
-        }),
-        takeUntilDestroyed(this.destroy),
-      )
-      .subscribe((places) => this.places.set(places));
     this.form.controls.desiredProvinceId.valueChanges
       .pipe(
         switchMap((id) => {
+          this.selectedProvinceId.set(id);
+          this.wardQuery.set('');
+          this.selectedWardIds.set([]);
           this.form.controls.wardIds.setValue([]);
           this.wards.set([]);
           this.wardError.set('');
@@ -171,7 +221,6 @@ export class TenantPreferencesComponent {
       )
       .subscribe((wards) => this.wards.set(wards));
     this.load();
-    this.searchPlaces('');
   }
   load(): void {
     this.loading.set(true);
@@ -196,29 +245,16 @@ export class TenantPreferencesComponent {
         error: () => this.loadError.set('Không tải được hồ sơ tìm trọ. Vui lòng thử lại.'),
       });
   }
-  searchPlaces(q: string): void {
-    this.query.next(q);
-  }
-  selectPlace(place: NearbyPlace): void {
-    if (this.busy()) return;
-    this.form.patchValue({
-      anchorPlaceId: place.id,
-      anchorLabel: place.name,
-      anchorLatitude: Number(place.latitude),
-      anchorLongitude: Number(place.longitude),
-    });
-    this.point.set({ latitude: Number(place.latitude), longitude: Number(place.longitude) });
-    this.changed();
-  }
   mapPosition(point: Coordinates): void {
     if (this.busy()) return;
     this.form.patchValue({
-      anchorPlaceId: null,
       anchorLabel: null,
       anchorLatitude: point.latitude,
       anchorLongitude: point.longitude,
     });
     this.point.set(point);
+    this.wardSort.set('nearest');
+    this.selectClosestProvince(point);
     this.changed();
   }
   searchedPlace(place: MapPlace): void {
@@ -227,14 +263,118 @@ export class TenantPreferencesComponent {
   }
   clearPlace(): void {
     this.form.patchValue({
-      anchorPlaceId: null,
       anchorLabel: null,
       anchorLatitude: null,
       anchorLongitude: null,
     });
     this.point.set(null);
+    if (this.wardSort() === 'nearest') {
+      this.wardSort.set('name');
+    }
     this.changed();
   }
+
+  setWardSort(mode: WardSortMode): void {
+    this.wardSortDropdownOpen.set(false);
+    if (mode === 'nearest' && !this.point()) return;
+    this.wardSort.set(mode);
+  }
+
+  formatDistance(km: number | null): string {
+    if (km == null) return '';
+    return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
+  }
+
+  private selectClosestProvince(point: Coordinates): void {
+    let bestId: string | null = null;
+    let bestDist = Infinity;
+    for (const p of this.provinces()) {
+      if (p.centroidLat == null || p.centroidLng == null) continue;
+      const dist = this.haversineKm(
+        point.latitude,
+        point.longitude,
+        Number(p.centroidLat),
+        Number(p.centroidLng),
+      );
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestId = p.id;
+      }
+    }
+    if (bestId && this.form.controls.desiredProvinceId.value !== bestId) {
+      this.form.controls.desiredProvinceId.setValue(bestId);
+    }
+  }
+
+  private haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+    const rad = Math.PI / 180;
+    const dLat = (lat2 - lat1) * rad;
+    const dLon = (lon2 - lon1) * rad;
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target as Node;
+    if (this.provinceDropdownOpen()) {
+      const provinceEl = this.host.nativeElement.querySelector('.province-select');
+      if (provinceEl && !provinceEl.contains(target)) {
+        this.provinceDropdownOpen.set(false);
+      }
+    }
+    if (this.wardSortDropdownOpen()) {
+      const sortEl = this.host.nativeElement.querySelector('.ward-sort-select');
+      if (sortEl && !sortEl.contains(target)) {
+        this.wardSortDropdownOpen.set(false);
+      }
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.provinceDropdownOpen.set(false);
+    this.wardSortDropdownOpen.set(false);
+  }
+
+  toggleProvinceDropdown(): void {
+    if (this.busy()) return;
+    const next = !this.provinceDropdownOpen();
+    this.provinceDropdownOpen.set(next);
+    if (next) {
+      this.wardSortDropdownOpen.set(false);
+      this.provinceQuery.set('');
+    }
+  }
+
+  toggleWardSortDropdown(): void {
+    if (this.busy()) return;
+    const next = !this.wardSortDropdownOpen();
+    this.wardSortDropdownOpen.set(next);
+    if (next) this.provinceDropdownOpen.set(false);
+  }
+
+  selectProvince(id: string | null): void {
+    if (this.busy()) return;
+    this.provinceDropdownOpen.set(false);
+    this.provinceQuery.set('');
+    if (this.form.controls.desiredProvinceId.value !== id) {
+      this.form.controls.desiredProvinceId.setValue(id);
+      this.changed();
+    }
+  }
+
+  private normalizeSearch(text: string): string {
+    return text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'D')
+      .toLowerCase()
+      .trim();
+  }
+
   toggleWard(id: string): void {
     const control = this.form.controls.wardIds;
     const ids = control.value;
@@ -242,7 +382,9 @@ export class TenantPreferencesComponent {
       this.toast.open('Chọn tối đa 5 phường/xã.', 'Đóng', { duration: 3000 });
       return;
     }
-    control.setValue(ids.includes(id) ? ids.filter((v) => v !== id) : [...ids, id]);
+    const next = ids.includes(id) ? ids.filter((v) => v !== id) : [...ids, id];
+    control.setValue(next);
+    this.selectedWardIds.set(next);
     this.changed();
   }
   toggleAmenity(id: string): void {
@@ -305,6 +447,11 @@ export class TenantPreferencesComponent {
   }
   private apply(profile: TenantPreferences): void {
     this.form.reset(profile, { emitEvent: false });
+    this.selectedProvinceId.set(profile.desiredProvinceId ?? null);
+    this.selectedWardIds.set(profile.wardIds ?? []);
+    this.wardQuery.set('');
+    const hasPoint = profile.anchorLatitude != null && profile.anchorLongitude != null;
+    this.wardSort.set(hasPoint ? 'nearest' : 'name');
     this.point.set(
       profile.anchorLatitude != null && profile.anchorLongitude != null
         ? {

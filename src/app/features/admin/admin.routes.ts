@@ -9,6 +9,12 @@ export const ADMIN_ROUTES: Routes = [
       import('./dashboard/admin-dashboard.component').then((m) => m.AdminDashboardComponent),
   },
   {
+    path: 'ai-service',
+    title: 'Quản lý AI Service | Trọ Tốt',
+    loadComponent: () =>
+      import('./ai-management/ai-management.component').then((m) => m.AiManagementComponent),
+  },
+  {
     path: 'moderation',
     title: 'Kiểm duyệt cộng đồng | Trọ Tốt',
     loadComponent: () =>

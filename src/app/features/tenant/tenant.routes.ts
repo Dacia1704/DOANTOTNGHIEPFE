@@ -18,6 +18,15 @@ export const TENANT_ROUTES: Routes = [
       import('./room-search/room-search.component').then((m) => m.RoomSearchComponent),
   },
   {
+    path: 'phong-da-luu',
+    title: 'Tin đã lưu | Trọ Tốt',
+    canActivate: [roleGuard([RoleCode.TENANT, RoleCode.LANDLORD, RoleCode.ADMIN])],
+    loadComponent: () =>
+      import('./saved-listings/saved-listings-page.component').then(
+        (m) => m.SavedListingsPageComponent,
+      ),
+  },
+  {
     path: 'chu-tro/:id',
     title: 'Hồ sơ chủ trọ | Trọ Tốt',
     loadComponent: () =>

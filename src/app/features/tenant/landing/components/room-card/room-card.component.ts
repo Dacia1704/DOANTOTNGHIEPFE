@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SavedListingService } from '@services/listing/saved-listing.service';
 import { ImageUtils } from '@shared/utils/image-utils';
 import { TextUtils } from '@shared/utils/text-utils';
 import { RoomCard } from '../../data/room-card.model';
@@ -29,6 +30,8 @@ export class RoomCardComponent {
   @Output() wishlistToggle = new EventEmitter<RoomCard>();
   @Output() cardClick = new EventEmitter<RoomCard>();
   @Output() apiRoomSelected = new EventEmitter<PublicListing>();
+
+  private readonly savedService = inject(SavedListingService);
 
   readonly imageUtils = ImageUtils;
   readonly textUtils = TextUtils;
@@ -147,9 +150,18 @@ export class RoomCardComponent {
       : `${this.room.address} • ${this.room.distance}`;
   }
 
+  get isSaved(): boolean {
+    return 'listingId' in this.room ? this.savedService.isSaved(this.room.id) : false;
+  }
+
   onWishlist(event: Event): void {
+    event.preventDefault();
     event.stopPropagation();
-    if (!('listingId' in this.room)) this.wishlistToggle.emit(this.room);
+    if ('listingId' in this.room) {
+      this.savedService.toggle(this.room.id);
+    } else {
+      this.wishlistToggle.emit(this.room);
+    }
   }
 
   onClick(): void {

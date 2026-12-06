@@ -22,81 +22,13 @@
             <span class="number">1</span>
             <div>
               <h3>Khu vực bạn muốn tìm phòng</h3>
-              <p>Chọn tỉnh/thành, phường/xã hoặc địa điểm muốn ở gần.</p>
+              <p>Chọn địa điểm muốn ở gần trước để gợi ý các khu vực xung quanh, hoặc chọn tỉnh/phường thủ công.</p>
             </div>
             <span class="material-symbols-outlined icon" aria-hidden="true">explore</span>
           </div>
-          <label
-            >Tỉnh / thành phố<select formControlName="desiredProvinceId">
-              <option [ngValue]="null">Không giới hạn</option>
-              @for (province of provinces(); track province.id) {
-                <option [value]="province.id">{{ province.name }}</option>
-              }
-            </select></label
-          >
-          @if (wardError()) {
-            <p class="error" role="alert">{{ wardError() }}</p>
-          }
-          @if (wards().length) {
-            <p class="caption">
-              Phường / xã ưu tiên · tối đa 5 (đã chọn {{ form.controls.wardIds.value.length }})
-            </p>
-            <div class="ward-list">
-              @for (ward of wards(); track ward.id) {
-                <button
-                  type="button"
-                  class="chip"
-                  [class.selected]="form.controls.wardIds.value.includes(ward.id)"
-                  [attr.aria-pressed]="form.controls.wardIds.value.includes(ward.id)"
-                  (click)="toggleWard(ward.id)"
-                >
-                  {{ ward.name }}
-                </button>
-              }
-            </div>
-          }
-          <div class="destination">
+          <div class="destination destination--top">
             <h4>Địa điểm muốn ở gần</h4>
-            <label
-              >Tìm trường học, công viên trong danh mục<input
-                type="search"
-                placeholder="VD: Bách khoa, công viên Gia Định…"
-                (input)="searchPlaces($any($event.target).value)"
-                maxlength="100"
-            /></label>
-            @if (placesLoading()) {
-              <p role="status">Đang tìm địa điểm…</p>
-            }
-            @if (placesError()) {
-              <p class="error" role="alert">{{ placesError() }}</p>
-            }
-            @if (!placesLoading() && !placesError() && !places().length) {
-              <p>
-                Không có địa điểm phù hợp. Bạn có thể tìm địa chỉ hoặc chấm trên bản đồ bên dưới.
-              </p>
-            }
-            <div class="places">
-              @for (place of places(); track place.id) {
-                <button
-                  type="button"
-                  [class.selected]="form.controls.anchorPlaceId.value === place.id"
-                  (click)="selectPlace(place)"
-                >
-                  <span class="material-symbols-outlined" aria-hidden="true">{{
-                    place.category === 'UNIVERSITY'
-                      ? 'school'
-                      : place.category === 'PARK'
-                        ? 'park'
-                        : 'location_on'
-                  }}</span
-                  ><span
-                    ><strong>{{ place.name }}</strong
-                    ><small>{{ place.address }}</small></span
-                  >
-                </button>
-              }
-            </div>
-            <p class="caption">Hoặc tìm địa chỉ, chấm một điểm trên bản đồ và đặt tên riêng.</p>
+            <p class="caption">Tìm địa chỉ, chấm một điểm trên bản đồ và đặt tên riêng.</p>
             <app-map-place-search [disabled]="busy()" (placeSelected)="searchedPlace($event)" />
             <app-map-canvas
               [editable]="true"
@@ -130,7 +62,6 @@
                 >Tên địa điểm (không bắt buộc)<input
                   formControlName="anchorLabel"
                   maxlength="255"
-                  [readOnly]="!!form.controls.anchorPlaceId.value"
                   placeholder="VD: Nơi làm việc của tôi"
               /></label>
               <label
@@ -141,6 +72,197 @@
                   step="0.5"
                   formControlName="maxDistanceKm"
               /></label>
+            }
+          </div>
+          <div class="area-section">
+            <h4>Khu vực muốn tìm phòng</h4>
+            <div class="field-group">
+              <span class="field-label">Tỉnh / thành phố</span>
+              <div class="province-select" [class.province-select--open]="provinceDropdownOpen()">
+                <button
+                  type="button"
+                  class="province-trigger"
+                  [attr.aria-expanded]="provinceDropdownOpen()"
+                  aria-haspopup="listbox"
+                  [disabled]="busy()"
+                  (click)="toggleProvinceDropdown()"
+                >
+                  <span>{{ selectedProvinceLabel() }}</span>
+                  <span class="material-symbols-outlined province-trigger__icon" aria-hidden="true"
+                    >expand_more</span
+                  >
+                </button>
+                @if (provinceDropdownOpen()) {
+                  <div class="province-panel" role="listbox" aria-label="Chọn tỉnh thành phố">
+                    <div class="province-search">
+                      <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                      <input
+                        type="search"
+                        placeholder="Tìm tỉnh / thành phố…"
+                        [value]="provinceQuery()"
+                        (input)="provinceQuery.set($any($event.target).value)"
+                        (click)="$event.stopPropagation()"
+                      />
+                      @if (provinceQuery()) {
+                        <button
+                          type="button"
+                          class="search-clear"
+                          aria-label="Xóa tìm kiếm tỉnh thành"
+                          (click)="provinceQuery.set('')"
+                        >
+                          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                        </button>
+                      }
+                    </div>
+                    <div class="province-options">
+                      @if (!provinceQuery()) {
+                        <button
+                          type="button"
+                          role="option"
+                          class="province-option"
+                          [class.province-option--active]="!selectedProvinceId()"
+                          [attr.aria-selected]="!selectedProvinceId()"
+                          (click)="selectProvince(null)"
+                        >
+                          <span>Không giới hạn</span>
+                          @if (!selectedProvinceId()) {
+                            <span class="material-symbols-outlined" aria-hidden="true">check</span>
+                          }
+                        </button>
+                      }
+                      @for (province of filteredProvinces(); track province.id) {
+                        <button
+                          type="button"
+                          role="option"
+                          class="province-option"
+                          [class.province-option--active]="selectedProvinceId() === province.id"
+                          [attr.aria-selected]="selectedProvinceId() === province.id"
+                          (click)="selectProvince(province.id)"
+                        >
+                          <span>{{ province.name }}</span>
+                          @if (selectedProvinceId() === province.id) {
+                            <span class="material-symbols-outlined" aria-hidden="true">check</span>
+                          }
+                        </button>
+                      } @empty {
+                        <p class="province-empty">Không tìm thấy tỉnh / thành phố phù hợp.</p>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+            @if (wardError()) {
+              <p class="error" role="alert">{{ wardError() }}</p>
+            }
+            @if (wards().length) {
+              <div class="ward-header">
+                <p class="caption">
+                  Phường / xã ưu tiên · tối đa 5 (đã chọn {{ form.controls.wardIds.value.length }})
+                </p>
+                <div class="ward-controls">
+                  <div class="ward-search">
+                    <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                    <input
+                      type="search"
+                      placeholder="Tìm phường / xã…"
+                      [value]="wardQuery()"
+                      (input)="wardQuery.set($any($event.target).value)"
+                    />
+                    @if (wardQuery()) {
+                      <button
+                        type="button"
+                        class="search-clear"
+                        aria-label="Xóa tìm kiếm phường xã"
+                        (click)="wardQuery.set('')"
+                      >
+                        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                      </button>
+                    }
+                  </div>
+                  <div class="ward-sort-select" [class.ward-sort-select--open]="wardSortDropdownOpen()">
+                    <button
+                      type="button"
+                      class="ward-sort-trigger"
+                      [attr.aria-expanded]="wardSortDropdownOpen()"
+                      aria-haspopup="listbox"
+                      [disabled]="busy()"
+                      (click)="toggleWardSortDropdown()"
+                    >
+                      <span class="material-symbols-outlined ward-sort-trigger__lead" aria-hidden="true"
+                        >sort</span
+                      >
+                      <span>{{ wardSortLabel() }}</span>
+                      <span class="material-symbols-outlined province-trigger__icon" aria-hidden="true"
+                        >expand_more</span
+                      >
+                    </button>
+                    @if (wardSortDropdownOpen()) {
+                      <div class="ward-sort-panel" role="listbox" aria-label="Sắp xếp phường xã">
+                        @if (point()) {
+                          <button
+                            type="button"
+                            role="option"
+                            class="province-option"
+                            [class.province-option--active]="effectiveWardSort() === 'nearest'"
+                            [attr.aria-selected]="effectiveWardSort() === 'nearest'"
+                            (click)="setWardSort('nearest')"
+                          >
+                            <span>Gần điểm đã chọn nhất</span>
+                            @if (effectiveWardSort() === 'nearest') {
+                              <span class="material-symbols-outlined" aria-hidden="true">check</span>
+                            }
+                          </button>
+                        }
+                        <button
+                          type="button"
+                          role="option"
+                          class="province-option"
+                          [class.province-option--active]="effectiveWardSort() === 'name'"
+                          [attr.aria-selected]="effectiveWardSort() === 'name'"
+                          (click)="setWardSort('name')"
+                        >
+                          <span>Tên A → Z</span>
+                          @if (effectiveWardSort() === 'name') {
+                            <span class="material-symbols-outlined" aria-hidden="true">check</span>
+                          }
+                        </button>
+                        <button
+                          type="button"
+                          role="option"
+                          class="province-option"
+                          [class.province-option--active]="effectiveWardSort() === 'selected'"
+                          [attr.aria-selected]="effectiveWardSort() === 'selected'"
+                          (click)="setWardSort('selected')"
+                        >
+                          <span>Đã chọn trước</span>
+                          @if (effectiveWardSort() === 'selected') {
+                            <span class="material-symbols-outlined" aria-hidden="true">check</span>
+                          }
+                        </button>
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+              <div class="ward-list">
+                @for (item of filteredWards(); track item.ward.id) {
+                  <button
+                    type="button"
+                    class="chip"
+                    [class.selected]="form.controls.wardIds.value.includes(item.ward.id)"
+                    [attr.aria-pressed]="form.controls.wardIds.value.includes(item.ward.id)"
+                    (click)="toggleWard(item.ward.id)"
+                  >
+                    <span>{{ item.ward.name }}</span>
+                    @if (item.distanceKm != null) {
+                      <small class="chip-distance">{{ formatDistance(item.distanceKm) }}</small>
+                    }
+                  </button>
+                } @empty {
+                  <p class="ward-empty">Không tìm thấy phường / xã phù hợp.</p>
+                }
+              </div>
             }
           </div>
         </section>

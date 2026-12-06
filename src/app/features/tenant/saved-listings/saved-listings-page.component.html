@@ -1,0 +1,59 @@
+<section class="saved-page">
+  <header class="saved-page__header">
+    <div>
+      <h1>Tin đã lưu</h1>
+      <p>Danh sách các phòng trọ bạn đã đánh dấu yêu thích để xem lại nhanh.</p>
+    </div>
+    @if (!loading() && !error() && items().length > 0) {
+      <span class="saved-page__count">{{ items().length }} tin</span>
+    }
+  </header>
+
+  @if (loading()) {
+    <div class="saved-page__state" role="status">
+      <span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>
+      <p>Đang tải danh sách tin đã lưu…</p>
+    </div>
+  } @else if (error()) {
+    <div class="saved-page__state saved-page__state--error" role="alert">
+      <span class="material-symbols-outlined" aria-hidden="true">error_outline</span>
+      <p>{{ error() }}</p>
+      <button type="button" class="btn-primary" (click)="load()">Thử lại</button>
+    </div>
+  } @else if (items().length === 0) {
+    <div class="saved-page__state">
+      <span class="material-symbols-outlined" aria-hidden="true">favorite_border</span>
+      <h2>Bạn chưa lưu tin đăng nào</h2>
+      <p>Nhấn biểu tượng trái tim trên tin phòng trọ để lưu lại và so sánh sau.</p>
+      <a class="btn-primary" routerLink="/tim-phong">Khám phá phòng trọ</a>
+    </div>
+  } @else {
+    <div class="saved-page__grid">
+      @for (item of items(); track item.id) {
+        <app-room-card [room]="item" />
+      }
+    </div>
+
+    @if (totalPages() > 1) {
+      <nav class="saved-page__pagination" aria-label="Phân trang tin đã lưu">
+        <button
+          type="button"
+          class="btn-secondary"
+          [disabled]="page() === 0"
+          (click)="goToPage(page() - 1)"
+        >
+          Trang trước
+        </button>
+        <span>Trang {{ page() + 1 }} / {{ totalPages() }}</span>
+        <button
+          type="button"
+          class="btn-secondary"
+          [disabled]="page() + 1 >= totalPages()"
+          (click)="goToPage(page() + 1)"
+        >
+          Trang sau
+        </button>
+      </nav>
+    }
+  }
+</section>

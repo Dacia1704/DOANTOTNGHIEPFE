@@ -7,6 +7,8 @@ export class AddressMapper {
       id: dto.id,
       code: dto.code,
       name: dto.name,
+      centroidLat: dto.centroidLat ?? null,
+      centroidLng: dto.centroidLng ?? null,
     };
   }
 
@@ -22,6 +24,8 @@ export class AddressMapper {
       provinceId: dto.provinceId,
       provinceCode: dto.provinceCode,
       provinceName: dto.provinceName,
+      centroidLat: dto.centroidLat ?? null,
+      centroidLng: dto.centroidLng ?? null,
     };
   }
 

@@ -131,8 +131,13 @@
   box-shadow: var(--shadow-sm);
   transition: color var(--transition-fast);
 
-  &:hover {
-    color: var(--error);
+  &:hover,
+  &--active {
+    color: var(--wishlist-active);
+  }
+
+  &--active .material-symbols-outlined {
+    font-variation-settings: 'FILL' 1;
   }
 
   .material-symbols-outlined {

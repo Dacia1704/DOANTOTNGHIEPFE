@@ -5,6 +5,8 @@ export interface WardResponse {
   provinceId: string;
   provinceCode: string;
   provinceName: string;
+  centroidLat?: number | null;
+  centroidLng?: number | null;
 }
 
 export interface Ward {
@@ -14,6 +16,8 @@ export interface Ward {
   provinceId: string;
   provinceCode: string;
   provinceName: string;
+  centroidLat?: number | null;
+  centroidLng?: number | null;
 }
 
 export interface WardList {

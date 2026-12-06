@@ -49,6 +49,10 @@
 .toolbar-actions {
   justify-content: flex-end;
 }
+.save-button--active {
+  color: var(--wishlist-active);
+  border-color: var(--wishlist-active);
+}
 .share-button,
 .gallery-all {
   border: 1px solid var(--border);

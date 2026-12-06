@@ -11,6 +11,7 @@ import {
   AiFeedbackRequest,
   AiRecommendationResponse,
 } from '@model/ai/ai.model';
+import { AiAdminMetrics, AiEmbeddingSyncResponse } from '@model/ai/ai-admin.model';
 
 /**
  * Client cho AI service.
@@ -43,6 +44,16 @@ export class AiService {
 
   sendEvent(request: AiEventRequest): Observable<{ ok: boolean }> {
     return this.http.post<{ ok: boolean }>(`${this.api}/events`, request);
+  }
+
+  getAdminMetrics(days = 7): Observable<AiAdminMetrics> {
+    const params = new HttpParams().set('days', days);
+    return this.http.get<AiAdminMetrics>(`${this.api}/admin/metrics`, { params });
+  }
+
+  syncEmbeddings(force = false): Observable<AiEmbeddingSyncResponse> {
+    const params = new HttpParams().set('force', force);
+    return this.http.post<AiEmbeddingSyncResponse>(`${this.api}/admin/embeddings/sync`, {}, { params });
   }
 
   /**

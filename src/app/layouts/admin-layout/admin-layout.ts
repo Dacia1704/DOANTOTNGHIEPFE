@@ -26,6 +26,7 @@ export class AdminLayout implements OnInit {
   private readonly destroy = inject(DestroyRef);
   private readonly items: NavItem[] = [
     { icon: 'space_dashboard', label: 'Tổng quan', route: '/admin/dashboard' },
+    { icon: 'smart_toy', label: 'Quản lý AI Service', route: '/admin/ai-service' },
     {
       id: 'content',
       icon: 'dynamic_feed',

@@ -1,0 +1,330 @@
+<section class="ai-admin" [attr.aria-busy]="loading()">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">QUẢN TRỊ HỆ THỐNG</p>
+      <h1>Quản lý AI Service</h1>
+      <p class="subtitle">
+        Theo dõi sức khỏe mô hình LLM, vector embedding, hạn mức sử dụng và hiệu quả gợi ý phòng.
+      </p>
+    </div>
+    <div class="header-controls">
+      <div class="period-tabs" role="group" aria-label="Khoảng thời gian thống kê">
+        @for (item of presets; track item.days) {
+          <button
+            type="button"
+            [class.active]="days() === item.days"
+            [attr.aria-pressed]="days() === item.days"
+            (click)="selectDays(item.days)"
+          >
+            {{ item.label }}
+          </button>
+        }
+      </div>
+      <div class="action-row">
+        <button
+          type="button"
+          class="btn-sync"
+          (click)="triggerSync(false)"
+          [disabled]="syncing() || loading()"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">sync</span>
+          {{ syncing() ? 'Đang đồng bộ…' : 'Đồng bộ Embedding' }}
+        </button>
+        <button type="button" class="btn-refresh" (click)="load()" [disabled]="loading()">
+          <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+          Làm mới
+        </button>
+      </div>
+    </div>
+  </header>
+
+  @if (loading() && !data()) {
+    <div class="state-card" role="status">
+      <span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>
+      <p>Đang tải thông số AI Service…</p>
+    </div>
+  } @else if (error() && !data()) {
+    <div class="state-card state-card--error" role="alert">
+      <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
+      <p>{{ error() }}</p>
+      <button type="button" class="btn-sync" (click)="load()">Thử lại</button>
+    </div>
+  } @else if (data(); as d) {
+    <!-- System Status Strip -->
+    <section class="status-grid" aria-label="Trạng thái hạ tầng AI">
+      <article class="status-card">
+        <div class="status-card__head">
+          <span>Trạng thái dịch vụ</span>
+          <span
+            class="pill"
+            [class.pill--ok]="d.system.status === 'UP'"
+            [class.pill--bad]="d.system.status !== 'UP'"
+          >
+            {{ d.system.status }}
+          </span>
+        </div>
+        <div class="status-card__meta">
+          <span>Core DB: <strong>{{ d.system.db.core }}</strong></span>
+          <span>AI DB: <strong>{{ d.system.db.ai }}</strong></span>
+          <span>Phiên chat đang chạy: <strong>{{ d.system.active_chat_leases }}</strong></span>
+        </div>
+      </article>
+
+      <article class="status-card">
+        <div class="status-card__head">
+          <span>Vector Embedding</span>
+          <span class="pill pill--info">{{ d.system.embedding.loaded_vectors }} loaded</span>
+        </div>
+        <div class="status-card__meta">
+          <span>Model: <strong>{{ d.system.embedding.model }}</strong></span>
+          <span>Trong DB: <strong>{{ d.system.embedding.stored_vectors }} tin</strong></span>
+        </div>
+      </article>
+
+      <article class="status-card">
+        <div class="status-card__head">
+          <span>Local LLM</span>
+          <span class="pill pill--ok">Active</span>
+        </div>
+        <div class="status-card__meta">
+          <span>Model: <strong>{{ d.system.llm.local.model }}</strong></span>
+          <span class="mono">{{ d.system.llm.local.base_url }}</span>
+        </div>
+      </article>
+
+      <article class="status-card">
+        <div class="status-card__head">
+          <span>External Fallback & Breakers</span>
+          <span
+            class="pill"
+            [class.pill--ok]="d.system.llm.external.enabled"
+            [class.pill--muted]="!d.system.llm.external.enabled"
+          >
+            {{ d.system.llm.external.enabled ? 'Enabled' : 'Disabled' }}
+          </span>
+        </div>
+        <div class="status-card__meta">
+          <span>
+            {{ d.system.llm.external.provider }} /
+            <strong>{{ d.system.llm.external.model }}</strong>
+          </span>
+          <span class="breakers">
+            @for (b of breakerEntries(); track b.name) {
+              <span class="breaker-tag" [class.breaker-tag--open]="b.open">
+                {{ b.name }}: {{ b.open ? 'OPEN' : 'OK' }} ({{ b.failures }})
+              </span>
+            }
+          </span>
+        </div>
+      </article>
+    </section>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid" aria-label="Chỉ số vận hành AI">
+      <article class="kpi-card">
+        <p class="kpi-label">Lượt chat ({{ d.days }} ngày / Hôm nay)</p>
+        <p class="kpi-value">
+          {{ d.usage.period.requests | number }}
+          <small>/ {{ d.usage.today.requests | number }} hôm nay</small>
+        </p>
+        <p class="kpi-sub">
+          Local: <strong>{{ d.usage.period.local_calls | number }}</strong> · External:
+          <strong>{{ d.usage.period.external_calls | number }}</strong>
+        </p>
+      </article>
+
+      <article class="kpi-card">
+        <p class="kpi-label">Token & Chi phí ước tính ({{ d.days }} ngày)</p>
+        <p class="kpi-value">
+          \${{ d.usage.period.est_cost_usd | number: '1.4-4' }}
+          <small>USD</small>
+        </p>
+        <p class="kpi-sub">
+          In: <strong>{{ d.usage.period.input_tokens | number }}</strong> · Out:
+          <strong>{{ d.usage.period.output_tokens | number }}</strong>
+        </p>
+      </article>
+
+      <article class="kpi-card">
+        <p class="kpi-label">Chatbot & Đánh giá ({{ d.days }} ngày)</p>
+        <p class="kpi-value">
+          {{ d.chatbot.conversations | number }}
+          <small>hội thoại · {{ d.chatbot.assistant_messages | number }} trả lời</small>
+        </p>
+        <p class="kpi-sub">
+          Độ trễ TB:
+          <strong>{{ d.chatbot.avg_latency_ms != null ? d.chatbot.avg_latency_ms + ' ms' : '—' }}</strong>
+          · Hài lòng:
+          <strong>{{ feedbackRate() != null ? feedbackRate() + '%' : '—' }}</strong>
+          ({{ d.chatbot.feedback_up }}👍 / {{ d.chatbot.feedback_down }}👎)
+        </p>
+      </article>
+
+      <article class="kpi-card">
+        <p class="kpi-label">Gợi ý phòng & CTR ({{ d.days }} ngày)</p>
+        <p class="kpi-value">
+          {{ d.recommendations.requests | number }}
+          <small>lượt · CTR {{ d.recommendations.events.ctr_pct }}%</small>
+        </p>
+        <p class="kpi-sub">
+          Cold-start: <strong>{{ d.recommendations.cold_start_rate }}%</strong> · Click:
+          <strong>{{ d.recommendations.events.CLICK | number }}</strong> · Lưu:
+          <strong>{{ d.recommendations.events.SAVE | number }}</strong>
+        </p>
+      </article>
+    </section>
+
+    <!-- Details Grid -->
+    <div class="details-grid">
+      <section class="panel">
+        <header class="panel-head">
+          <h2>Chi tiết gọi LLM ({{ d.days }} ngày)</h2>
+          <span class="quota-note">
+            Cap External hôm nay: {{ d.usage.today.external_cap_used }} /
+            {{ d.usage.today.external_cap_limit }} · Limit/user:
+            {{ d.system.quotas.chat_daily_limit_per_user }}/ngày
+          </span>
+        </header>
+        @if (d.usage.llm_calls.length === 0) {
+          <p class="empty-note">Chưa có log gọi LLM trong khoảng thời gian này.</p>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Provider</th>
+                  <th>Trạng thái</th>
+                  <th>Số lượt</th>
+                  <th>Độ trễ TB</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of d.usage.llm_calls; track row.provider + '-' + row.status) {
+                  <tr>
+                    <td><strong>{{ row.provider }}</strong></td>
+                    <td>{{ row.status }}</td>
+                    <td>{{ row.count | number }}</td>
+                    <td>{{ row.avg_latency_ms != null ? row.avg_latency_ms + ' ms' : '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <section class="panel">
+        <header class="panel-head">
+          <h2>Tương tác gợi ý & Phản hồi chưa tốt</h2>
+        </header>
+        <div class="mini-stats">
+          <div>
+            <span>Impressions</span>
+            <strong>{{ d.recommendations.events.IMPRESSION | number }}</strong>
+          </div>
+          <div>
+            <span>Clicks</span>
+            <strong>{{ d.recommendations.events.CLICK | number }}</strong>
+          </div>
+          <div>
+            <span>Saves</span>
+            <strong>{{ d.recommendations.events.SAVE | number }}</strong>
+          </div>
+          <div>
+            <span>Contacts</span>
+            <strong>{{ d.recommendations.events.CONTACT | number }}</strong>
+          </div>
+        </div>
+        @if (d.chatbot.down_reasons.length > 0) {
+          <h3 class="sub-heading">Lý do đánh giá 👎</h3>
+          <ul class="reason-list">
+            @for (r of d.chatbot.down_reasons; track r.reason) {
+              <li>
+                <span>{{ reasonLabel(r.reason) }}</span>
+                <strong>{{ r.count }}</strong>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty-note">Không có phản hồi tiêu cực trong {{ d.days }} ngày qua.</p>
+        }
+      </section>
+
+      <section class="panel">
+        <header class="panel-head">
+          <h2>Lịch sử đồng bộ Embedding</h2>
+        </header>
+        @if (d.sync_runs.length === 0) {
+          <p class="empty-note">Chưa có lần đồng bộ nào.</p>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Thời gian</th>
+                  <th>Trạng thái</th>
+                  <th>Quét</th>
+                  <th>Mới</th>
+                  <th>Giữ</th>
+                  <th>Xóa</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (run of d.sync_runs; track run.id) {
+                  <tr>
+                    <td>{{ run.started_at ? (run.started_at | date: 'HH:mm dd/MM') : '—' }}</td>
+                    <td>
+                      <span
+                        class="pill"
+                        [class.pill--ok]="run.status === 'SUCCESS'"
+                        [class.pill--bad]="run.status === 'FAILED'"
+                      >
+                        {{ run.status }}
+                      </span>
+                    </td>
+                    <td>{{ run.scanned }}</td>
+                    <td>{{ run.embedded }}</td>
+                    <td>{{ run.unchanged }}</td>
+                    <td>{{ run.removed }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <section class="panel">
+        <header class="panel-head">
+          <h2>Lịch sử đánh giá offline (Eval Runs)</h2>
+        </header>
+        @if (d.eval_runs.length === 0) {
+          <p class="empty-note">Chưa có bản ghi đánh giá nào.</p>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Loại</th>
+                  <th>Tên</th>
+                  <th>Metrics</th>
+                  <th>Ngày</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (ev of d.eval_runs; track ev.id) {
+                  <tr>
+                    <td><span class="pill pill--info">{{ ev.kind }}</span></td>
+                    <td><strong>{{ ev.name }}</strong></td>
+                    <td class="mono-cell">{{ ev.metrics | json }}</td>
+                    <td>{{ ev.created_at ? (ev.created_at | date: 'dd/MM/yyyy') : '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    </div>
+  }
+</section>
