@@ -30,7 +30,8 @@
   @media (min-width: 1200px) {
     .site-header__inner {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--space-md);
     }
 
     .site-header__brand-group {
@@ -42,7 +43,7 @@
     }
   }
 
-  @media (min-width: 1200px) and (max-width: 1599px) {
+  @media (min-width: 1200px) and (max-width: 1439px) {
     .site-header__user-info,
     .site-header__cta > span:last-child {
       display: none;

@@ -1,9 +1,9 @@
-<section class="property-page" [attr.aria-busy]="loading()">
+<section class="property-page management-page" [attr.aria-busy]="loading()">
   <header class="page-heading">
     <div>
       <p class="eyebrow">KHÔNG GIAN CHO THUÊ CỦA BẠN</p>
       <h1>{{ selectedId() ? selected()?.name || 'Chi tiết cơ sở' : 'Cơ sở cho thuê của tôi' }}</h1>
-      <p class="muted">
+      <p class="description">
         {{
           selectedId()
             ? selected()?.rentalMode === 'WHOLE'
@@ -58,24 +58,21 @@
         >
           <form
             tableToolbar
-            class="property-filters"
+            class="management-filters"
             aria-label="Bộ lọc cơ sở"
             (submit)="$event.preventDefault()"
           >
-            <label class="filter-field filter-field--search">
-              <span>Tìm cơ sở</span>
-              <div class="filter-search">
-                <span class="material-symbols-outlined" aria-hidden="true">search</span>
-                <input
-                  class="input"
-                  type="search"
-                  name="keyword"
-                  placeholder="Tên cơ sở, địa chỉ…"
-                />
-              </div>
+            <label class="filter-search">
+              Tìm cơ sở
+              <input
+                class="input"
+                type="search"
+                name="keyword"
+                placeholder="Tên cơ sở, địa chỉ…"
+              />
             </label>
-            <label class="filter-field">
-              <span>Loại cơ sở</span>
+            <label>
+              Loại cơ sở
               <select class="input" name="propertyType">
                 <option value="">Tất cả loại cơ sở</option>
                 <option value="boarding-house">Nhà trọ</option>
@@ -83,16 +80,16 @@
                 <option value="house">Nhà nguyên căn</option>
               </select>
             </label>
-            <label class="filter-field">
-              <span>Hình thức thuê</span>
+            <label>
+              Hình thức thuê
               <select class="input" name="rentalMode">
                 <option value="">Tất cả hình thức</option>
                 <option value="BY_ROOM">Cho thuê từng phòng</option>
                 <option value="WHOLE">Cho thuê nguyên căn</option>
               </select>
             </label>
-            <label class="filter-field">
-              <span>Tình trạng</span>
+            <label>
+              Tình trạng
               <select class="input" name="availability">
                 <option value="">Tất cả tình trạng</option>
                 <option value="available">Còn chỗ trống</option>
@@ -126,7 +123,7 @@
           <ng-template [appTableCell]="data.items" column="actions" let-property>
             <button
               type="button"
-              class="btn-secondary"
+              class="btn-secondary table-action-btn"
               [attr.aria-label]="'Quản lý ' + property.name"
               (click)="select(property)"
             >
