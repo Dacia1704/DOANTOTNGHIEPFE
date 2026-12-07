@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
 import { environment } from '@environments/environment';
@@ -12,9 +12,12 @@ import { PropertyTypeMapper } from '@model/property-type/property-type.mapper';
 export class PropertyTypeService {
   private readonly http = inject(HttpClient);
   private readonly api = `${environment.apiUrl}/property-types`;
-  getPage(page = 0, size = 10): Observable<PropertyTypeList> {
+  getPage(page = 0, size = 10, name = ''): Observable<PropertyTypeList> {
+    const params = new HttpParams().set('page', page).set('size', size);
     return this.http
-      .get<ApiResponse<PageResponse<PropertyTypeResponse>>>(this.api, { params: { page, size } })
+      .get<ApiResponse<PageResponse<PropertyTypeResponse>>>(this.api, {
+        params: name ? params.set('name', name) : params,
+      })
       .pipe(
         map(({ data }) => ({
           items: data.data.map((dto) => PropertyTypeMapper.fromResponse(dto)),

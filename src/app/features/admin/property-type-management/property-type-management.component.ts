@@ -14,7 +14,16 @@ import {
 } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize } from 'rxjs';
+import {
+  EMPTY,
+  Subject,
+  catchError,
+  distinctUntilChanged,
+  finalize,
+  map,
+  merge,
+  switchMap,
+} from 'rxjs';
 import { PropertyTypeService } from '@services/property/property-type.service';
 import { PropertyType, PropertyTypeList } from '@model/property-type/property-type.model';
 
@@ -42,6 +51,9 @@ export class PropertyTypeManagementComponent implements OnInit {
 
   private readonly service = inject(PropertyTypeService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly pageRequests = new Subject<number>();
+  private requestedPage = 0;
+  readonly searchControl = inject(FormBuilder).nonNullable.control('');
   readonly result = signal<PropertyTypeList | null>(null);
   readonly loading = signal(false);
   readonly busy = signal(false);
@@ -55,21 +67,41 @@ export class PropertyTypeManagementComponent implements OnInit {
     description: [''],
   });
   ngOnInit(): void {
+    const searchPages = this.searchControl.valueChanges.pipe(
+      map((name) => name.trim()),
+      distinctUntilChanged(),
+      map(() => 0),
+    );
+
+    merge(this.pageRequests, searchPages)
+      .pipe(
+        switchMap((page) => {
+          this.requestedPage = page;
+          this.loading.set(true);
+          this.error.set('');
+          return this.service.getPage(page, this.pageSize(), this.searchControl.value.trim()).pipe(
+            catchError((err) => {
+              this.error.set(err.error?.message || 'Không tải được loại cơ sở.');
+              return EMPTY;
+            }),
+            finalize(() => this.loading.set(false)),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((result) => {
+        if (result.page > 0 && result.page >= result.totalPages) {
+          this.load(Math.max(0, result.totalPages - 1));
+          return;
+        }
+        this.result.set(result);
+      });
+
     this.load(0);
   }
-  load(page = this.result()?.page ?? 0): void {
-    this.loading.set(true);
-    this.error.set('');
-    this.service
-      .getPage(page, this.pageSize())
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.loading.set(false)),
-      )
-      .subscribe({
-        next: (result) => this.result.set(result),
-        error: (err) => this.error.set(err.error?.message || 'Không tải được loại cơ sở.'),
-      });
+
+  load(page = this.requestedPage): void {
+    this.pageRequests.next(page);
   }
   edit(type: PropertyType): void {
     if (this.busy()) return;
@@ -102,7 +134,7 @@ export class PropertyTypeManagementComponent implements OnInit {
         next: () => {
           this.success.set('Đã lưu loại cơ sở.');
           this.reset();
-          this.load(editing ? (this.result()?.page ?? 0) : 0);
+          this.load(editing ? this.requestedPage : 0);
         },
         error: (err) => this.actionError.set(err.error?.message || 'Không lưu được loại cơ sở.'),
       });
@@ -122,8 +154,7 @@ export class PropertyTypeManagementComponent implements OnInit {
         next: () => {
           this.success.set('Đã xóa loại cơ sở.');
           this.deleting.set(null);
-          const page = this.result()?.page ?? 0;
-          this.load(this.result()?.items.length === 1 && page > 0 ? page - 1 : page);
+          this.load();
         },
         error: (err) =>
           this.actionError.set(

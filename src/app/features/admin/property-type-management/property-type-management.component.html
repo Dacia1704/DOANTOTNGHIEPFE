@@ -23,14 +23,21 @@
       (pageChange)="load($event)"
       (pageSizeChange)="changePageSize($event)"
       (retry)="load()"
-      emptyMessage="Chưa có loại cơ sở. Tạo loại đầu tiên ở bên cạnh."
+      [emptyMessage]="
+        searchControl.value.trim()
+          ? 'Không tìm thấy loại cơ sở phù hợp.'
+          : 'Chưa có loại cơ sở. Tạo loại đầu tiên ở bên cạnh.'
+      "
     >
-      <form tableToolbar class="management-filters" (submit)="$event.preventDefault()">
-        <label class="filter-search"
-          >Tìm loại cơ sở<input type="search" name="name" placeholder="Nhập tên loại cơ sở…"
-        /></label>
-        <button type="reset" class="btn-secondary">Xóa bộ lọc</button>
-      </form>
+      <div tableToolbar class="management-filters">
+        <label class="filter-search">
+          Tìm loại cơ sở
+          <input type="search" [formControl]="searchControl" placeholder="Nhập tên loại cơ sở…" />
+        </label>
+        <button type="button" class="btn-secondary" (click)="searchControl.setValue('')">
+          Xóa bộ lọc
+        </button>
+      </div>
       <ng-template [appTableCell]="result()?.items ?? []" column="actions" let-type>
         <div class="actions">
           <button
