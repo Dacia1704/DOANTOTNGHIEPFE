@@ -502,6 +502,7 @@ html.landing-scroll-snap {
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
+  white-space: nowrap;
   
   cursor: pointer;
   transition: background var(--transition-fast), transform var(--transition-fast);
@@ -543,6 +544,7 @@ html.landing-scroll-snap {
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
+  white-space: nowrap;
   
   cursor: pointer;
   transition: background var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
@@ -580,6 +582,7 @@ html.landing-scroll-snap {
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
+  white-space: nowrap;
   
   cursor: pointer;
   transition: background var(--transition-fast), color var(--transition-fast);
@@ -607,6 +610,7 @@ html.landing-scroll-snap {
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
+  white-space: nowrap;
   
   cursor: pointer;
   transition: background var(--transition-fast);
@@ -695,6 +699,7 @@ html.landing-scroll-snap {
   font-size: 12px;
   font-weight: 600;
   line-height: 24px;
+  white-space: nowrap;
 }
 
 .badge-success {

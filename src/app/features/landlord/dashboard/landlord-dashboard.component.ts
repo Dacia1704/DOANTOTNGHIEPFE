@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -15,7 +15,14 @@ import { TextUtils } from '@shared/utils/text-utils';
 
 @Component({
   selector: 'app-landlord-dashboard',
-  imports: [DatePipe, RouterLink, FormsModule, DashboardChartComponent, ChartRevealDirective],
+  imports: [
+    DatePipe,
+    NgTemplateOutlet,
+    RouterLink,
+    FormsModule,
+    DashboardChartComponent,
+    ChartRevealDirective,
+  ],
   templateUrl: './landlord-dashboard.component.html',
   styleUrl: './landlord-dashboard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,6 +35,13 @@ export class LandlordDashboardComponent {
   readonly error = signal('');
   readonly validation = signal('');
   readonly preset = signal(7);
+  readonly activeSection = signal<'overview' | 'listings' | 'contracts' | 'services'>('overview');
+  readonly sections = [
+    { id: 'overview', label: 'Phòng & Yêu cầu thuê', icon: 'home_work' },
+    { id: 'listings', label: 'Hiệu quả tin đăng', icon: 'storefront' },
+    { id: 'contracts', label: 'Hợp đồng thuê', icon: 'contract' },
+    { id: 'services', label: 'Gói dịch vụ & Chi phí', icon: 'inventory_2' },
+  ] as const;
   readonly presets = [
     { days: 1, label: 'Hôm nay' },
     { days: 7, label: '7 ngày' },

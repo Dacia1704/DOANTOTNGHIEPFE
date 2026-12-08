@@ -1,4 +1,4 @@
-<section class="property-page" [attr.aria-busy]="loading()">
+<section class="property-page management-page" [attr.aria-busy]="loading()">
   @if (selectedId()) {
     <button type="button" class="back-link" (click)="backToList()">
       <span aria-hidden="true" class="material-symbols-outlined">arrow_back</span>
@@ -8,7 +8,7 @@
   <header class="page-heading">
     <div>
       <h1>{{ selectedId() ? selected()?.name || 'Chi tiết cơ sở' : 'Cơ sở cho thuê của tôi' }}</h1>
-      <p class="muted">
+      <p class="description">
         {{
           selectedId()
             ? selected()?.rentalMode === 'WHOLE'
