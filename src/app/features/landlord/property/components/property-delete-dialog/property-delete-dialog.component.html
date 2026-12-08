@@ -1,0 +1,17 @@
+<h2 mat-dialog-title>Xóa cơ sở</h2>
+<mat-dialog-content>
+  <p>
+    Xóa <strong>{{ property.name }}</strong> cùng {{ property.rooms.length }} đơn vị cho thuê của cơ
+    sở?
+  </p>
+  <p>Thao tác này là vĩnh viễn.</p>
+  @if (error()) {
+    <p class="delete-error" role="alert">{{ error() }}</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button type="button" class="btn-secondary" mat-dialog-close [disabled]="deleting()">Hủy</button>
+  <button type="button" class="btn-danger" (click)="confirmDelete()" [disabled]="deleting()">
+    {{ deleting() ? 'Đang xóa…' : 'Xóa cơ sở' }}
+  </button>
+</mat-dialog-actions>

@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
 import { environment } from '@environments/environment';
 import { ApiResponse, PageResponse } from '@model/api-response';
 import { RoomResponse, RoomImageResponse } from '@model/room/response/room-response';
@@ -50,18 +50,25 @@ export class RoomService {
     };
   }
 
-  getMyRooms(page = 0, size = 10): Observable<RoomListResult> {
-    const params: Record<string, number> = { page, size };
+  getMyRooms(page = 0, size = 10, keyword = '', propertyId = ''): Observable<RoomListResult> {
+    const params: Record<string, string | number> = { page, size };
+    if (keyword) params['keyword'] = keyword;
+    if (propertyId) params['propertyId'] = propertyId;
     return this.http
       .get<ApiResponse<PageResponse<RoomResponse>>>(`${this.api}/mine`, { params })
-      .pipe(
-        map(res => ({
-          items: RoomMapper.fromResponseList(res.data.data),
-          page: res.data.currentPage,
-          totalPages: res.data.totalPages,
-          total: res.data.totalElements,
-        })),
-      );
+      .pipe(map(res => this.toRoomList(res.data)));
+  }
+
+  searchPropertyRooms(propertyId: string, keyword: string): Observable<Room[]> {
+    const size = 100;
+    return this.getMyRooms(0, size, keyword, propertyId).pipe(
+      expand((page) =>
+        page.page + 1 < page.totalPages
+          ? this.getMyRooms(page.page + 1, size, keyword, propertyId)
+          : EMPTY,
+      ),
+      reduce((items, page) => [...items, ...page.items], [] as Room[]),
+    );
   }
 
   getRoomById(id: string): Observable<Room> {

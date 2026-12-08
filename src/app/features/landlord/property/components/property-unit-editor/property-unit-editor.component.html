@@ -10,13 +10,14 @@
         [attr.aria-label]="'Số phòng thứ ' + (index() + 1)"
     /></label>
     <label
-      >Tầng<input
+      >Tầng *<input
         type="number"
         class="input"
         formControlName="floorNumber"
         min="0"
         step="1"
-        placeholder="Chưa xác định"
+        placeholder="Tầng trệt là 0"
+        required
         [attr.aria-label]="'Tầng của phòng thứ ' + (index() + 1)"
     /></label>
     <div class="effective-price">
@@ -35,7 +36,7 @@
   </div>
   @if (form().invalid && form().touched) {
     <p class="field-error">
-      Nhập mã phòng hợp lệ; tầng là số nguyên không âm, giá và diện tích phải lớn hơn 0.
+      Nhập mã phòng và tầng. Tầng phải là số nguyên từ 0, giá thuê và diện tích phải lớn hơn 0.
     </p>
   }
   <details>
@@ -84,7 +85,7 @@
           type="number"
           formControlName="defaultDeposit"
           min="0"
-          [placeholder]="'' + (defaults().defaultDeposit ?? 'Chưa khai báo')"
+          [placeholder]="'' + (defaults().defaultDeposit ?? 'Mặc định')"
       /></label>
       <label
         >Giá điện (đ)<input
@@ -92,7 +93,7 @@
           type="number"
           formControlName="electricityPrice"
           min="0"
-          [placeholder]="'' + (defaults().electricityPrice ?? 'Chưa khai báo')"
+          [placeholder]="'' + (defaults().electricityPrice ?? 'Mặc định')"
       /></label>
       <label
         >Giá nước (đ)<input
@@ -100,7 +101,7 @@
           type="number"
           formControlName="waterPrice"
           min="0"
-          [placeholder]="'' + (defaults().waterPrice ?? 'Chưa khai báo')"
+          [placeholder]="'' + (defaults().waterPrice ?? 'Mặc định')"
       /></label>
       <label
         >Phí dịch vụ (đ)<input
@@ -108,7 +109,7 @@
           type="number"
           formControlName="serviceFee"
           min="0"
-          [placeholder]="'' + (defaults().serviceFee ?? 'Chưa khai báo')"
+          [placeholder]="'' + (defaults().serviceFee ?? 'Mặc định')"
       /></label>
     </div>
     <p class="hint">Tiện ích riêng của phòng</p>

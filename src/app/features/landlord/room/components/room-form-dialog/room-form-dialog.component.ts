@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   OnInit,
   inject,
   signal,
@@ -18,6 +19,7 @@ import { Property } from '@model/property/property.model';
 import { Room, RoomRentalStatus, ROOM_STATUS_LABELS } from '@model/room/room.model';
 import { RoomType } from '@model/room-type/room-type.model';
 import { Amenity } from '@model/amenity/amenity.model';
+import { AmenityPickerComponent } from '@shared/components/amenity-picker/amenity-picker.component';
 
 export interface RoomFormData {
   room?: Room;
@@ -27,7 +29,7 @@ export interface RoomFormData {
 
 @Component({
   selector: 'app-room-form-dialog',
-  imports: [ReactiveFormsModule, MatDialogModule],
+  imports: [ReactiveFormsModule, MatDialogModule, AmenityPickerComponent],
   templateUrl: './room-form-dialog.component.html',
   styleUrl: './room-form-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +42,7 @@ export class RoomFormDialogComponent implements OnInit {
   private readonly amenityService = inject(AmenityService);
   private readonly propertyService = inject(PropertyService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly fb = inject(FormBuilder);
 
   readonly wholeHouse = this.data.property?.rentalMode === 'WHOLE';
@@ -66,37 +69,49 @@ export class RoomFormDialogComponent implements OnInit {
     roomTypeId: [this.data.room?.roomTypeId ?? '', Validators.required],
     price: [
       this.data.room?.price ?? (null as number | null),
-      [Validators.required, Validators.min(1000)],
+      [Validators.required, Validators.min(0.01)],
     ],
     electricityPrice: [
       this.data.room?.electricityPrice ?? (null as number | null),
-      [Validators.min(0)],
+      [Validators.required, Validators.min(0)],
     ],
-    waterPrice: [this.data.room?.waterPrice ?? (null as number | null), [Validators.min(0)]],
-    serviceFee: [this.data.room?.serviceFee ?? (null as number | null), [Validators.min(0)]],
+    waterPrice: [
+      this.data.room?.waterPrice ?? (null as number | null),
+      [Validators.required, Validators.min(0)],
+    ],
+    serviceFee: [
+      this.data.room?.serviceFee ?? (null as number | null),
+      [Validators.required, Validators.min(0)],
+    ],
     defaultDeposit: [
       this.data.room?.defaultDeposit ?? (null as number | null),
-      [Validators.min(0)],
+      [Validators.required, Validators.min(0)],
     ],
     areaM2: [
       this.data.room?.areaM2 ?? (null as number | null),
-      [Validators.required, Validators.min(1)],
+      [Validators.required, Validators.min(0.01)],
     ],
-    maxOccupants: [this.data.room?.maxOccupants ?? 2, [Validators.required, Validators.min(1)]],
-    propertyId: [this.data.room?.propertyId ?? this.data.property?.id ?? '', Validators.required],
+    maxOccupants: [
+      this.data.room?.maxOccupants ?? (null as number | null),
+      [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)],
+    ],
+    propertyId: [this.data.property?.id ?? this.data.room?.propertyId ?? '', Validators.required],
     roomNumber: [
       this.data.room?.roomNumber ?? '',
       [Validators.required, Validators.maxLength(30), Validators.pattern(/\S/)],
     ],
     floorNumber: [
       this.data.room?.floorNumber ?? (null as number | null),
-      [Validators.min(0), Validators.pattern(/^\d+$/)],
+      this.wholeHouse ? [] : [Validators.required, Validators.min(0), Validators.pattern(/^\d+$/)],
     ],
     rentalStatus: [this.data.room?.rentalStatus ?? RoomRentalStatus.AVAILABLE, Validators.required],
   });
 
   ngOnInit(): void {
-    if (this.data.room?.bookingAvailability === 'HELD' || this.data.room?.bookingAvailability === 'RENTED') {
+    if (
+      this.data.room?.bookingAvailability === 'HELD' ||
+      this.data.room?.bookingAvailability === 'RENTED'
+    ) {
       this.form.controls.rentalStatus.disable();
     }
     // Populate existing amenities if edit
@@ -158,10 +173,6 @@ export class RoomFormDialogComponent implements OnInit {
     this.selectedAmenityIds.set(set);
   }
 
-  isAmenitySelected(amenityId: string): boolean {
-    return this.selectedAmenityIds().has(amenityId);
-  }
-
   onFilesSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (!input.files || input.files.length === 0) return;
@@ -192,6 +203,9 @@ export class RoomFormDialogComponent implements OnInit {
     if (this.busy() || this.catalogsLoading() || this.catalogsError()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.element.nativeElement
+        .querySelector<HTMLElement>('[formControlName].ng-invalid')
+        ?.focus();
       return;
     }
 
@@ -205,12 +219,12 @@ export class RoomFormDialogComponent implements OnInit {
     const requestPayload = {
       roomTypeId: val.roomTypeId,
       price: val.price!,
-      electricityPrice: val.electricityPrice,
-      waterPrice: val.waterPrice,
-      serviceFee: val.serviceFee,
-      defaultDeposit: val.defaultDeposit,
+      electricityPrice: val.electricityPrice!,
+      waterPrice: val.waterPrice!,
+      serviceFee: val.serviceFee!,
+      defaultDeposit: val.defaultDeposit!,
       areaM2: val.areaM2!,
-      maxOccupants: val.maxOccupants,
+      maxOccupants: val.maxOccupants!,
       propertyId: val.propertyId,
       roomNumber: val.roomNumber.trim(),
       floorNumber: val.floorNumber,
@@ -223,7 +237,10 @@ export class RoomFormDialogComponent implements OnInit {
     if (this.data.action === 'edit') {
       req = this.roomService.updateRoom(this.data.room!.id, requestPayload);
     } else {
-      req = this.roomService.createRoom(requestPayload, this.selectedFiles());
+      req = this.roomService.createRoom(
+        { ...requestPayload, floorNumber: val.floorNumber! },
+        this.selectedFiles(),
+      );
     }
 
     req
@@ -241,7 +258,9 @@ export class RoomFormDialogComponent implements OnInit {
             err.error?.message ||
               (err.status === 403
                 ? 'Bạn không có quyền thực hiện thao tác này.'
-                : 'Không lưu được phòng. Vui lòng kiểm tra lại thông tin.'),
+                : this.wholeHouse
+                  ? 'Không lưu được thông tin căn nhà. Vui lòng thử lại.'
+                  : 'Không lưu được thông tin phòng. Vui lòng thử lại.'),
           );
         },
       });

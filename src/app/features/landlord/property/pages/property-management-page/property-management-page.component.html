@@ -1,7 +1,12 @@
 <section class="property-page" [attr.aria-busy]="loading()">
+  @if (selectedId()) {
+    <button type="button" class="back-link" (click)="backToList()">
+      <span aria-hidden="true" class="material-symbols-outlined">arrow_back</span>
+      Danh sách cơ sở
+    </button>
+  }
   <header class="page-heading">
     <div>
-      <p class="eyebrow">KHÔNG GIAN CHO THUÊ CỦA BẠN</p>
       <h1>{{ selectedId() ? selected()?.name || 'Chi tiết cơ sở' : 'Cơ sở cho thuê của tôi' }}</h1>
       <p class="muted">
         {{
@@ -14,13 +19,25 @@
       </p>
     </div>
     @if (!selectedId()) {
-      <div class="heading-actions">
-        <button class="btn-primary" type="button" (click)="openCreate()">
-          <span aria-hidden="true" class="material-symbols-outlined">add</span> Tạo cơ sở mới
-        </button>
-      </div>
+      <button class="btn-primary" type="button" (click)="openCreate()">
+        <span aria-hidden="true" class="material-symbols-outlined">add</span> Tạo cơ sở mới
+      </button>
     }
   </header>
+  @if (!selectedId()) {
+    <div class="property-search">
+      <span class="material-symbols-outlined" aria-hidden="true">search</span>
+      <input
+        #propertySearch
+        class="input"
+        type="search"
+        aria-label="Tìm cơ sở theo tên hoặc địa chỉ"
+        placeholder="Tìm theo tên hoặc địa chỉ…"
+        [value]="keyword()"
+        (input)="searchProperties(propertySearch.value)"
+      />
+    </div>
+  }
   @if (success()) {
     <div class="notice success" role="status">
       <span aria-hidden="true" class="material-symbols-outlined">check_circle</span>{{ success()
@@ -44,76 +61,32 @@
     @if (!selectedId()) {
       @if (result(); as data) {
         <app-management-table
-          class="property-list"
           [rows]="data.items"
           [columns]="propertyColumns"
           [rowKey]="propertyKey"
           caption="Danh sách cơ sở cho thuê"
+          [stackOnNarrow]="true"
+          [clickableRows]="true"
+          (rowClick)="select($event)"
           [pagination]="data"
           [pageSize]="pageSize()"
           (pageSizeChange)="changePageSize($event)"
-          emptyMessage="Bắt đầu từ cơ sở đầu tiên"
-          emptyDescription="Thêm địa chỉ một lần, nhập giá mặc định và tạo các phòng của bạn."
+          [emptyMessage]="keyword().trim() ? 'Không tìm thấy cơ sở phù hợp.' : 'Bắt đầu từ cơ sở đầu tiên'"
+          [emptyDescription]="
+            keyword().trim() ? '' : 'Thêm địa chỉ một lần, nhập giá mặc định và tạo các phòng của bạn.'
+          "
           (pageChange)="load($event)"
         >
-          <form
-            tableToolbar
-            class="property-filters"
-            aria-label="Bộ lọc cơ sở"
-            (submit)="$event.preventDefault()"
-          >
-            <label class="filter-field filter-field--search">
-              <span>Tìm cơ sở</span>
-              <div class="filter-search">
-                <span class="material-symbols-outlined" aria-hidden="true">search</span>
-                <input
-                  class="input"
-                  type="search"
-                  name="keyword"
-                  placeholder="Tên cơ sở, địa chỉ…"
-                />
-              </div>
-            </label>
-            <label class="filter-field">
-              <span>Loại cơ sở</span>
-              <select class="input" name="propertyType">
-                <option value="">Tất cả loại cơ sở</option>
-                <option value="boarding-house">Nhà trọ</option>
-                <option value="apartment">Căn hộ</option>
-                <option value="house">Nhà nguyên căn</option>
-              </select>
-            </label>
-            <label class="filter-field">
-              <span>Hình thức thuê</span>
-              <select class="input" name="rentalMode">
-                <option value="">Tất cả hình thức</option>
-                <option value="BY_ROOM">Cho thuê từng phòng</option>
-                <option value="WHOLE">Cho thuê nguyên căn</option>
-              </select>
-            </label>
-            <label class="filter-field">
-              <span>Tình trạng</span>
-              <select class="input" name="availability">
-                <option value="">Tất cả tình trạng</option>
-                <option value="available">Còn chỗ trống</option>
-                <option value="unavailable">Không còn chỗ trống</option>
-              </select>
-            </label>
-            <button type="reset" class="btn-secondary filter-reset">
-              <span class="material-symbols-outlined" aria-hidden="true">filter_alt_off</span>
-              Xóa bộ lọc
-            </button>
-          </form>
           <ng-template [appTableCell]="data.items" column="name" let-property>
-            <button type="button" class="property-name" (click)="select(property)">
-              <span class="material-symbols-outlined" aria-hidden="true">{{
+            <div class="property-name">
+              <span class="property-icon material-symbols-outlined" aria-hidden="true">{{
                 property.rentalMode === 'WHOLE' ? 'home_work' : 'apartment'
               }}</span>
-              {{ property.name }}
-            </button>
+              <span>{{ property.name }}</span>
+            </div>
           </ng-template>
           <ng-template [appTableCell]="data.items" column="availability" let-property>
-            <span class="badge" [class.badge-success]="property.availableCount > 0">
+            <span class="badge availability-badge" [class.badge-success]="property.availableCount > 0">
               {{
                 property.rentalMode === 'WHOLE'
                   ? property.availableCount
@@ -124,19 +97,45 @@
             </span>
           </ng-template>
           <ng-template [appTableCell]="data.items" column="actions" let-property>
-            <button
-              type="button"
-              class="btn-secondary"
-              [attr.aria-label]="'Quản lý ' + property.name"
-              (click)="select(property)"
-            >
-              Quản lý
-              <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
-            </button>
+            <div class="row-actions">
+              <button
+                type="button"
+                class="btn-secondary btn-sm detail-action"
+                [attr.aria-label]="'Xem chi tiết ' + property.name"
+                (click)="select(property)"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
+                <span>Xem chi tiết</span>
+              </button>
+              <button
+                type="button"
+                class="btn-secondary btn-sm"
+                [attr.aria-label]="'Sửa ' + property.name"
+                (click)="editProperty(property)"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+                <span>Sửa</span>
+              </button>
+              <button
+                type="button"
+                class="btn-danger btn-sm"
+                [attr.aria-label]="'Xóa ' + property.name"
+                (click)="deleteProperty(property)"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+                <span>Xóa</span>
+              </button>
+            </div>
           </ng-template>
-          <button tableEmpty type="button" class="btn-primary" (click)="openCreate()">
-            Tạo cơ sở cho thuê
-          </button>
+          @if (keyword().trim()) {
+            <button tableEmpty type="button" class="btn-secondary" (click)="searchProperties('')">
+              Xóa từ khóa
+            </button>
+          } @else {
+            <button tableEmpty type="button" class="btn-primary" (click)="openCreate()">
+              Tạo cơ sở cho thuê
+            </button>
+          }
         </app-management-table>
       }
     }
@@ -144,19 +143,18 @@
       <section class="property-detail" aria-label="Chi tiết cơ sở đã chọn">
         <header class="detail-heading">
           <div>
-            <span class="eyebrow">CƠ SỞ ĐANG QUẢN LÝ</span>
             <h2>Thông tin chung</h2>
             <p class="address">
-              <span aria-hidden="true" class="material-symbols-outlined">location_on</span
-              >{{ property.fullAddress }}
+              <span aria-hidden="true" class="material-symbols-outlined">location_on</span>
+              <span>{{ property.fullAddress }}</span>
             </p>
           </div>
           <div class="detail-tags">
             <button type="button" class="btn-secondary" (click)="editLocation()">
               Sửa địa chỉ & vị trí
             </button>
-            <span class="badge badge-primary">{{ property.propertyTypeName }}</span
-            ><span class="badge">{{ property.rentalModeLabel }}</span>
+            <span class="badge badge-primary">{{ property.propertyTypeName }}</span>
+            <span class="badge">{{ property.rentalModeLabel }}</span>
             @if (property.totalFloors !== null) {
               <span class="badge">{{ property.totalFloors }} tầng</span>
             }

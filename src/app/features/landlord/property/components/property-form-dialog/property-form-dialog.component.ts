@@ -95,10 +95,13 @@ export class PropertyFormDialogComponent implements OnInit {
       Validators.min(1),
       Validators.pattern(/^\d+$/),
     ]),
-    electricityPrice: this.fb.control<number | null>(null, Validators.min(0)),
-    waterPrice: this.fb.control<number | null>(null, Validators.min(0)),
-    serviceFee: this.fb.control<number | null>(null, Validators.min(0)),
-    defaultDeposit: this.fb.control<number | null>(null, Validators.min(0)),
+    electricityPrice: this.fb.control<number | null>(null, [
+      Validators.required,
+      Validators.min(0),
+    ]),
+    waterPrice: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
+    serviceFee: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
+    defaultDeposit: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
   });
   readonly units = this.fb.array([createPropertyUnitForm(this.fb)]);
 
@@ -208,16 +211,17 @@ export class PropertyFormDialogComponent implements OnInit {
   }
   private validateUnits(): boolean {
     this.defaults.markAllAsTouched();
-    if (this.isWhole()) {
-      if (this.defaults.invalid) {
-        this.error.set('Kiểm tra giá thuê, diện tích và số người của căn nhà.');
-        return false;
-      }
-      return true;
+    if (this.defaults.invalid) {
+      this.error.set(
+        'Điền đầy đủ giá thuê, thông số, giá điện, giá nước, phí dịch vụ và tiền cọc.',
+      );
+      return false;
     }
+    if (this.isWhole()) return true;
+
     this.units.markAllAsTouched();
-    if (this.defaults.invalid || this.units.invalid) {
-      this.error.set('Kiểm tra giá mặc định, diện tích, số người và thông tin từng phòng.');
+    if (this.units.invalid) {
+      this.error.set('Kiểm tra mã phòng, tầng và các thông số đã chỉnh riêng của từng phòng.');
       return false;
     }
     const numbers = this.units.controls.map((unit) =>

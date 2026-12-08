@@ -6,6 +6,7 @@ import { ApiResponse, PageResponse } from '@model/api-response';
 import { PropertyResponse } from '@model/property/response/property-response';
 import { CreatePropertyRequest } from '@model/property/request/create-property-request';
 import { UpdatePropertyLocationRequest } from '@model/property/request/update-property-location-request';
+import { UpdatePropertyRequest } from '@model/property/request/update-property-request';
 import { Property, PropertyList } from '@model/property/property.model';
 import { PropertyMapper } from '@model/property/property.mapper';
 
@@ -14,10 +15,10 @@ export class PropertyService {
   private readonly http = inject(HttpClient);
   private readonly api = `${environment.apiUrl}/properties`;
 
-  getMine(page = 0, size = 6): Observable<PropertyList> {
+  getMine(page = 0, size = 6, keyword = ''): Observable<PropertyList> {
     return this.http
       .get<ApiResponse<PageResponse<PropertyResponse>>>(`${this.api}/mine`, {
-        params: { page, size },
+        params: keyword ? { page, size, keyword } : { page, size },
       })
       .pipe(
         map(({ data }) => ({
@@ -46,9 +47,19 @@ export class PropertyService {
       .post<ApiResponse<PropertyResponse>>(this.api, request)
       .pipe(map((res) => PropertyMapper.fromResponse(res.data)));
   }
+  update(id: string, request: UpdatePropertyRequest): Observable<Property> {
+    return this.http
+      .put<ApiResponse<PropertyResponse>>(`${this.api}/${encodeURIComponent(id)}`, request)
+      .pipe(map((res) => PropertyMapper.fromResponse(res.data)));
+  }
   updateLocation(id: string, request: UpdatePropertyLocationRequest): Observable<Property> {
     return this.http
       .put<ApiResponse<PropertyResponse>>(`${this.api}/${encodeURIComponent(id)}/location`, request)
       .pipe(map((res) => PropertyMapper.fromResponse(res.data)));
+  }
+  delete(id: string): Observable<void> {
+    return this.http
+      .delete<ApiResponse<void>>(`${this.api}/${encodeURIComponent(id)}`)
+      .pipe(map(() => undefined));
   }
 }

@@ -1,0 +1,20 @@
+<div class="amenity-options">
+  @for (amenity of amenities(); track amenity.id) {
+    @let selected = selection().has(amenity.id);
+    <button
+      type="button"
+      class="amenity-option"
+      [attr.aria-pressed]="selected"
+      [disabled]="disabled()"
+      (click)="amenityToggled.emit(amenity.id)"
+    >
+      <span aria-hidden="true" class="material-symbols-outlined amenity-icon">
+        {{ (amenity.icon || '').trim() || 'check_circle' }}
+      </span>
+      <span>{{ amenity.name }}</span>
+      <span aria-hidden="true" class="material-symbols-outlined check-mark">check</span>
+    </button>
+  } @empty {
+    <p class="empty">Chưa có tiện ích trong danh mục.</p>
+  }
+</div>

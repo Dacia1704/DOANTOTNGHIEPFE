@@ -1,3 +1,8 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
 .units-heading,
 .actions,
 .unit-filters {
@@ -5,6 +10,10 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
+}
+.units-heading,
+.actions {
+  flex-wrap: wrap;
 }
 h2 {
   font-size: 1.2rem;
@@ -23,6 +32,7 @@ h2 {
   position: relative;
   flex: 1;
   max-width: 440px;
+  min-width: 0;
 }
 .search-field .material-symbols-outlined {
   position: absolute;
@@ -31,6 +41,7 @@ h2 {
   transform: translateY(-50%);
   color: var(--text-secondary);
   font-size: 20px;
+  pointer-events: none;
 }
 .search-field .input {
   padding-left: var(--space-3xl);
@@ -86,7 +97,7 @@ button:disabled {
   border-radius: var(--radius-lg);
   background: var(--surface);
 }
-@media (max-width: 600px) {
+@container (max-width: 520px) {
   .unit-filters {
     flex-direction: column;
     align-items: stretch;
@@ -97,6 +108,9 @@ button:disabled {
   }
   .units-heading {
     align-items: flex-start;
+  }
+  .whole-house {
+    padding: var(--space-md);
   }
 }
 
@@ -125,7 +139,7 @@ button:disabled {
   justify-content: flex-end;
   flex-wrap: wrap;
 }
-@media (max-width: 800px) {
+@container (max-width: 720px) {
   .house-facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -140,6 +154,17 @@ button:disabled {
 }
 
 .room-actions {
-  justify-content: flex-end;
-  white-space: nowrap;
+  justify-content: end;
+}
+
+@container management-table-layout (max-width: 780px) {
+  .room-actions {
+    justify-content: start;
+  }
+  .units-section .badge {
+    height: auto;
+    min-height: 24px;
+    padding-block: var(--space-xs);
+    line-height: 1.35;
+  }
 }

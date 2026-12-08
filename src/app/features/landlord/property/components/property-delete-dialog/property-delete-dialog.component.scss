@@ -1,0 +1,11 @@
+.delete-error {
+  padding: var(--space-sm) var(--space-md);
+  background: var(--error-bg);
+  color: var(--error-text);
+  border-radius: var(--radius-md);
+}
+
+mat-dialog-actions {
+  gap: var(--space-sm);
+  border-top: 1px solid var(--border);
+}
