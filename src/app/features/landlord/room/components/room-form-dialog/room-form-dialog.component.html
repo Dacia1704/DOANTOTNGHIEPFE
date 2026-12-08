@@ -1,6 +1,5 @@
 <div class="dialog-container">
-  <!-- Dialog Header -->
-  <div class="dialog-header">
+  <header class="dialog-header">
     <div class="header-title-box">
       <h2 mat-dialog-title>
         {{
@@ -15,7 +14,7 @@
         {{
           wholeHouse
             ? 'Cập nhật giá thuê, diện tích và chi phí cho toàn bộ căn nhà.'
-            : 'Thông tin địa chỉ được dùng chung từ cơ sở. Chỉnh thông số và tiện ích riêng của phòng.'
+            : 'Địa chỉ của phòng được lấy từ cơ sở cho thuê.'
         }}
       </p>
     </div>
@@ -23,326 +22,368 @@
       type="button"
       class="btn-icon"
       mat-dialog-close
-      aria-label="Đóng dialog"
+      aria-label="Đóng hộp thoại thông tin phòng"
       [disabled]="busy()"
     >
       <span aria-hidden="true" class="material-symbols-outlined">close</span>
     </button>
-  </div>
+  </header>
 
-  @if (error()) {
-    <div class="error-banner" role="alert">
-      <span aria-hidden="true" class="material-symbols-outlined">error</span>
-      <span>{{ error() }}</span>
-    </div>
-  }
-
-  @if (catalogsLoading()) {
-    <p role="status">Đang tải danh mục…</p>
-  }
-  @if (catalogsError()) {
-    <button type="button" class="btn-secondary" (click)="loadCatalogs()">Tải lại danh mục</button>
-  }
-  <!-- Form -->
-  <form [formGroup]="form" (ngSubmit)="submit()" class="dialog-body">
-    <fieldset class="form-section">
-      <legend class="section-title">
-        <span aria-hidden="true" class="material-symbols-outlined">apartment</span>
-        {{ wholeHouse ? 'Căn nhà cho thuê' : 'Cơ sở & mã phòng' }}
-      </legend>
-      @if (data.action === 'create' && !data.property) {
-        <div class="form-group">
-          <label for="room-property">Cơ sở cho thuê *</label
-          ><select id="room-property" class="input" formControlName="propertyId">
-            <option value="">Chọn cơ sở cho thuê từng phòng</option>
-            @for (property of properties(); track property.id) {
-              <option [value]="property.id">{{ property.name }}</option>
-            }
-          </select>
-        </div>
-      } @else {
-        <p>{{ data.property?.name || 'Cơ sở hiện tại' }}</p>
-      }
-      <p class="body-sm text-secondary">{{ sharedAddress() }}</p>
-      @if (!wholeHouse) {
-        <div class="form-row form-row-2">
+  <form [formGroup]="form" (ngSubmit)="submit()" class="dialog-form">
+    <mat-dialog-content class="dialog-body">
+      <section class="dialog-card" aria-labelledby="room-details">
+        <h3 class="section-title" id="room-details">
+          <span aria-hidden="true" class="material-symbols-outlined">apartment</span>
+          {{ wholeHouse ? 'Thông tin căn nhà' : 'Thông tin phòng' }}
+        </h3>
+        @if (data.action === 'create' && !data.property) {
           <div class="form-group">
-            <label for="unit-number">Số phòng / mã căn *</label
-            ><input
-              id="unit-number"
-              class="input"
-              formControlName="roomNumber"
-              maxlength="30"
-              placeholder="Ví dụ: A101"
-            />
+            <label for="room-property">Cơ sở cho thuê <span class="required">*</span></label>
+            <select id="room-property" class="input" formControlName="propertyId" required>
+              <option value="">Chọn cơ sở cho thuê từng phòng</option>
+              @for (property of properties(); track property.id) {
+                <option [value]="property.id">{{ property.name }}</option>
+              }
+            </select>
+            @if (form.controls.propertyId.touched && form.controls.propertyId.invalid) {
+              <p class="field-error">Chọn cơ sở cho thuê.</p>
+            }
+            @if (sharedAddress(); as address) {
+              <p class="field-hint">{{ address }}</p>
+            }
           </div>
+        } @else {
+          <div class="unit-context">
+            <span aria-hidden="true" class="material-symbols-outlined">location_on</span>
+            <div>
+              <p class="unit-name">{{ data.property?.name || 'Cơ sở hiện tại' }}</p>
+              @if (sharedAddress(); as address) {
+                <p class="field-hint">{{ address }}</p>
+              }
+            </div>
+          </div>
+        }
+        @if (!wholeHouse) {
+          <div class="form-row form-row-2">
+            <div class="form-group">
+              <label for="unit-number">Số phòng / mã căn <span class="required">*</span></label>
+              <input
+                id="unit-number"
+                class="input"
+                formControlName="roomNumber"
+                maxlength="30"
+                placeholder="Ví dụ: A101"
+                required
+              />
+              @if (form.controls.roomNumber.touched && form.controls.roomNumber.invalid) {
+                <p class="field-error">Nhập số phòng hoặc mã căn.</p>
+              }
+            </div>
+            <div class="form-group">
+              <label for="unit-floor">Tầng <span class="required">*</span></label>
+              <input
+                id="unit-floor"
+                class="input"
+                type="number"
+                inputmode="numeric"
+                formControlName="floorNumber"
+                min="0"
+                step="1"
+                placeholder="Tầng trệt là 0"
+                required
+              />
+              @if (form.controls.floorNumber.touched && form.controls.floorNumber.invalid) {
+                <p class="field-error">Nhập tầng là số nguyên từ 0 trở lên.</p>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="form-row form-row-3">
+          <!-- Room Type -->
           <div class="form-group">
-            <label for="unit-floor">Tầng</label
-            ><input
-              id="unit-floor"
-              class="input"
-              type="number"
-              formControlName="floorNumber"
-              min="0"
-              step="1"
-              placeholder="Chưa xác định"
-            />
-          </div>
-        </div>
-        @if (
-          (form.controls.roomNumber.touched && form.controls.roomNumber.invalid) ||
-          (form.controls.floorNumber.touched && form.controls.floorNumber.invalid)
-        ) {
-          <p class="field-error">Số phòng không được trống; tầng là số nguyên không âm.</p>
-        }
-      }
-    </fieldset>
-    <!-- SECTION 1: BASIC INFO -->
-    <fieldset class="form-section">
-      <legend class="section-title">
-        <span aria-hidden="true" class="material-symbols-outlined section-icon">info</span>
-        <span>Thông tin chung</span>
-      </legend>
-
-      <div class="form-row form-row-3">
-        <!-- Room Type -->
-        <div class="form-group">
-          <label for="room-type" class="label-md"
-            >{{ wholeHouse ? 'Loại căn cho thuê' : 'Loại phòng' }}
-            <span class="required">*</span></label
-          >
-          <select id="room-type" class="input" formControlName="roomTypeId">
-            <option value="">Chọn loại phòng</option>
-            @for (type of roomTypes(); track type.id) {
-              <option [value]="type.id">{{ type.name }}</option>
-            }
-          </select>
-          @if (form.controls.roomTypeId.touched && form.controls.roomTypeId.hasError('required')) {
-            <span class="field-error">Vui lòng chọn loại phòng</span>
-          }
-        </div>
-
-        <!-- Rental Status -->
-        <div class="form-group">
-          <label for="rental-status" class="label-md"
-            >{{ wholeHouse ? 'Trạng thái cho thuê' : 'Trạng thái phòng' }}
-            <span class="required">*</span></label
-          >
-          <select id="rental-status" class="input" formControlName="rentalStatus">
-            @for (status of statuses; track status) {
-              <option [value]="status">{{ statusLabels[status] }}</option>
-            }
-          </select>
-            @if(data.room?.bookingAvailability === 'HELD' || data.room?.bookingAvailability === 'RENTED') {
-              <p>Phòng đang giữ chỗ/đang thuê. Hãy xử lý hợp đồng và bàn giao trước khi đổi trạng thái.</p>
-            }
-        </div>
-
-        <!-- Max Occupants -->
-        <div class="form-group">
-          <label for="max-occupants" class="label-md"
-            >Số người ở tối đa <span class="required">*</span></label
-          >
-          <input
-            id="max-occupants"
-            type="number"
-            class="input"
-            formControlName="maxOccupants"
-            min="1"
-            max="20"
-          />
-          @if (
-            form.controls.maxOccupants.touched && form.controls.maxOccupants.hasError('required')
-          ) {
-            <span class="field-error">Số người ở tối thiểu là 1</span>
-          }
-        </div>
-      </div>
-    </fieldset>
-
-    <!-- SECTION 2: PRICING & SPECIFICATIONS -->
-    <fieldset class="form-section">
-      <legend class="section-title">
-        <span aria-hidden="true" class="material-symbols-outlined section-icon">payments</span>
-        <span>Giá thuê & Chi phí</span>
-      </legend>
-
-      <div class="form-row form-row-3">
-        <!-- Giá thuê tháng -->
-        <div class="form-group">
-          <label for="room-price" class="label-md"
-            >Giá thuê / tháng (VNĐ) <span class="required">*</span></label
-          >
-          <input
-            id="room-price"
-            type="number"
-            class="input price-input"
-            formControlName="price"
-            placeholder="Ví dụ: 3500000"
-            min="1000"
-            step="100000"
-          />
-          @if (form.controls.price.touched && form.controls.price.hasError('required')) {
-            <span class="field-error">Giá thuê không được để trống</span>
-          }
-        </div>
-
-        <!-- Tiền đặt cọc -->
-        <div class="form-group">
-          <label for="room-deposit" class="label-md">Tiền cọc mặc định (VNĐ)</label>
-          <input
-            id="room-deposit"
-            type="number"
-            class="input"
-            formControlName="defaultDeposit"
-            placeholder="Ví dụ: 3500000"
-            min="0"
-            step="100000"
-          />
-        </div>
-
-        <!-- Diện tích m2 -->
-        <div class="form-group">
-          <label for="room-area" class="label-md"
-            >Diện tích (m²) <span class="required">*</span></label
-          >
-          <input
-            id="room-area"
-            type="number"
-            class="input"
-            formControlName="areaM2"
-            placeholder="Ví dụ: 25"
-            min="1"
-            step="0.5"
-          />
-          @if (form.controls.areaM2.touched && form.controls.areaM2.hasError('required')) {
-            <span class="field-error">Diện tích không được để trống</span>
-          }
-        </div>
-      </div>
-
-      <!-- Tiện ích tính phí: Điện, Nước, Dịch vụ -->
-      <div class="form-row form-row-3">
-        <div class="form-group">
-          <label for="room-electricity" class="label-md">Giá điện (VNĐ/kWh)</label>
-          <input
-            id="room-electricity"
-            type="number"
-            class="input"
-            formControlName="electricityPrice"
-            placeholder="3500"
-            min="0"
-          />
-        </div>
-
-        <div class="form-group">
-          <label for="room-water" class="label-md">Giá nước (VNĐ/khối hoặc người)</label>
-          <input
-            id="room-water"
-            type="number"
-            class="input"
-            formControlName="waterPrice"
-            placeholder="100000"
-            min="0"
-          />
-        </div>
-
-        <div class="form-group">
-          <label for="room-service-fee" class="label-md">Phí dịch vụ / vệ sinh (VNĐ)</label>
-          <input
-            id="room-service-fee"
-            type="number"
-            class="input"
-            formControlName="serviceFee"
-            placeholder="50000"
-            min="0"
-          />
-        </div>
-      </div>
-    </fieldset>
-
-    <!-- SECTION 4: AMENITIES -->
-    <fieldset class="form-section">
-      <legend class="section-title">
-        <span aria-hidden="true" class="material-symbols-outlined section-icon">checklist</span>
-        <span>{{ wholeHouse ? 'Tiện ích bổ sung của căn nhà' : 'Tiện ích phòng có sẵn' }}</span>
-      </legend>
-
-      <div class="amenities-checklist">
-        @for (amenity of amenities(); track amenity.id) {
-          <button
-            type="button"
-            class="amenity-toggle-pill"
-            [class.selected]="isAmenitySelected(amenity.id)"
-            (click)="toggleAmenity(amenity.id)"
-          >
-            <span aria-hidden="true" class="material-symbols-outlined pill-icon">{{
-              amenity.icon
-            }}</span>
-            <span>{{ amenity.name }}</span>
-            @if (isAmenitySelected(amenity.id)) {
-              <span aria-hidden="true" class="material-symbols-outlined check-mark">check</span>
-            }
-          </button>
-        }
-      </div>
-    </fieldset>
-
-    <!-- SECTION 5: IMAGES (Create Mode) -->
-    @if (data.action === 'create') {
-      <fieldset class="form-section">
-        <legend class="section-title">
-          <span aria-hidden="true" class="material-symbols-outlined section-icon"
-            >photo_library</span
-          >
-          <span>Hình ảnh phòng (Tối đa 10 ảnh)</span>
-        </legend>
-
-        <div class="upload-dropzone">
-          <input
-            id="file-input"
-            type="file"
-            accept="image/png, image/jpeg"
-            multiple
-            (change)="onFilesSelected($event)"
-            class="file-input-hidden"
-          />
-          <label for="file-input" class="dropzone-label">
-            <span aria-hidden="true" class="material-symbols-outlined dropzone-icon"
-              >cloud_upload</span
+            <label for="room-type"
+              >{{ wholeHouse ? 'Loại căn cho thuê' : 'Loại phòng' }}
+              <span class="required">*</span></label
             >
-            <span class="dropzone-text">Nhấn để chọn ảnh hoặc kéo thả vào đây</span>
-            <span class="dropzone-hint">Định dạng JPG, PNG (tối đa 5MB/ảnh)</span>
-          </label>
-        </div>
-
-        @if (previewUrls().length > 0) {
-          <div class="previews-grid">
-            @for (url of previewUrls(); track url; let i = $index) {
-              <div class="preview-item">
-                <img [src]="url" alt="Ảnh xem trước" class="preview-img" />
-                <button
-                  type="button"
-                  class="btn-remove-img"
-                  (click)="removeFile(i)"
-                  title="Xóa ảnh"
-                >
-                  <span aria-hidden="true" class="material-symbols-outlined">close</span>
-                </button>
-              </div>
+            <select id="room-type" class="input" formControlName="roomTypeId" required>
+              <option value="">
+                {{ wholeHouse ? 'Chọn loại căn cho thuê' : 'Chọn loại phòng' }}
+              </option>
+              @for (type of roomTypes(); track type.id) {
+                <option [value]="type.id">{{ type.name }}</option>
+              }
+            </select>
+            @if (
+              form.controls.roomTypeId.touched && form.controls.roomTypeId.hasError('required')
+            ) {
+              <span class="field-error"
+                >Vui lòng chọn {{ wholeHouse ? 'loại căn cho thuê' : 'loại phòng' }}.</span
+              >
             }
           </div>
-        }
-      </fieldset>
-    }
 
-    <!-- Dialog Actions -->
+          <!-- Rental Status -->
+          <div class="form-group">
+            <label for="rental-status"
+              >{{ wholeHouse ? 'Trạng thái cho thuê' : 'Trạng thái phòng' }}
+              <span class="required">*</span></label
+            >
+            <select id="rental-status" class="input" formControlName="rentalStatus" required>
+              @for (status of statuses; track status) {
+                <option [value]="status">{{ statusLabels[status] }}</option>
+              }
+            </select>
+            @if (
+              data.room?.bookingAvailability === 'HELD' ||
+              data.room?.bookingAvailability === 'RENTED'
+            ) {
+              <p class="field-hint">Hãy xử lý hợp đồng và bàn giao trước khi đổi trạng thái.</p>
+            }
+          </div>
+
+          <!-- Max Occupants -->
+          <div class="form-group">
+            <label for="max-occupants">Số người ở tối đa <span class="required">*</span></label>
+            <input
+              id="max-occupants"
+              type="number"
+              inputmode="numeric"
+              class="input"
+              formControlName="maxOccupants"
+              min="1"
+              step="1"
+              required
+            />
+            @if (form.controls.maxOccupants.touched && form.controls.maxOccupants.invalid) {
+              <span class="field-error">Nhập số nguyên từ 1 trở lên.</span>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="dialog-card" aria-labelledby="room-pricing">
+        <h3 class="section-title" id="room-pricing">
+          <span aria-hidden="true" class="material-symbols-outlined">payments</span>
+          Giá thuê, diện tích và chi phí
+        </h3>
+        <p class="field-hint">Nhập 0 cho khoản phí hoặc tiền cọc không thu.</p>
+
+        <div class="form-row form-row-3">
+          <div class="form-group">
+            <label for="room-price">Giá thuê / tháng <span class="required">*</span></label>
+            <div class="input-with-unit">
+              <input
+                id="room-price"
+                type="number"
+                inputmode="decimal"
+                class="input price-input"
+                formControlName="price"
+                placeholder="3500000"
+                min="0.01"
+                step="0.01"
+                aria-describedby="room-price-unit"
+                required
+              />
+              <span class="input-unit" id="room-price-unit">₫</span>
+            </div>
+            @if (form.controls.price.touched && form.controls.price.invalid) {
+              <span class="field-error">Nhập giá thuê lớn hơn 0.</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="room-deposit">Tiền cọc mặc định <span class="required">*</span></label>
+            <div class="input-with-unit">
+              <input
+                id="room-deposit"
+                type="number"
+                inputmode="decimal"
+                class="input"
+                formControlName="defaultDeposit"
+                placeholder="3500000"
+                min="0"
+                step="100000"
+                aria-describedby="room-deposit-unit"
+                required
+              />
+              <span class="input-unit" id="room-deposit-unit">₫</span>
+            </div>
+            @if (form.controls.defaultDeposit.touched && form.controls.defaultDeposit.invalid) {
+              <span class="field-error">Nhập tiền cọc từ 0 trở lên.</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="room-area">Diện tích <span class="required">*</span></label>
+            <div class="input-with-unit">
+              <input
+                id="room-area"
+                type="number"
+                inputmode="decimal"
+                class="input"
+                formControlName="areaM2"
+                placeholder="25"
+                min="0.01"
+                step="0.01"
+                aria-describedby="room-area-unit"
+                required
+              />
+              <span class="input-unit" id="room-area-unit">m²</span>
+            </div>
+            @if (form.controls.areaM2.touched && form.controls.areaM2.invalid) {
+              <span class="field-error">Nhập diện tích lớn hơn 0.</span>
+            }
+          </div>
+          <div class="form-group">
+            <label for="room-electricity">Giá điện <span class="required">*</span></label>
+            <div class="input-with-unit">
+              <input
+                id="room-electricity"
+                type="number"
+                inputmode="decimal"
+                class="input"
+                formControlName="electricityPrice"
+                placeholder="3500"
+                min="0"
+                aria-describedby="room-electricity-unit"
+                required
+              />
+              <span class="input-unit" id="room-electricity-unit">₫/kWh</span>
+            </div>
+            @if (form.controls.electricityPrice.touched && form.controls.electricityPrice.invalid) {
+              <span class="field-error">Nhập giá điện từ 0 trở lên.</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="room-water">Giá nước <span class="required">*</span></label>
+            <div class="input-with-unit">
+              <input
+                id="room-water"
+                type="number"
+                inputmode="decimal"
+                class="input"
+                formControlName="waterPrice"
+                placeholder="100000"
+                min="0"
+                aria-describedby="room-water-unit room-water-hint"
+                required
+              />
+              <span class="input-unit" id="room-water-unit">₫</span>
+            </div>
+            <p class="field-hint" id="room-water-hint">Theo m³ hoặc theo người</p>
+            @if (form.controls.waterPrice.touched && form.controls.waterPrice.invalid) {
+              <span class="field-error">Nhập giá nước từ 0 trở lên.</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="room-service-fee"
+              >Phí dịch vụ / vệ sinh <span class="required">*</span></label
+            >
+            <div class="input-with-unit">
+              <input
+                id="room-service-fee"
+                type="number"
+                inputmode="decimal"
+                class="input"
+                formControlName="serviceFee"
+                placeholder="50000"
+                min="0"
+                aria-describedby="room-service-fee-unit"
+                required
+              />
+              <span class="input-unit" id="room-service-fee-unit">₫</span>
+            </div>
+            @if (form.controls.serviceFee.touched && form.controls.serviceFee.invalid) {
+              <span class="field-error">Nhập phí dịch vụ từ 0 trở lên.</span>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="dialog-card" aria-labelledby="room-amenities">
+        <h3 class="section-title" id="room-amenities">
+          <span aria-hidden="true" class="material-symbols-outlined">checklist</span>
+          {{ wholeHouse ? 'Tiện ích bổ sung của căn nhà' : 'Tiện ích riêng của phòng' }}
+        </h3>
+        @if (!catalogsLoading() && !catalogsError()) {
+          <app-amenity-picker
+            [amenities]="amenities()"
+            [selectedIds]="selectedAmenityIds()"
+            [disabled]="busy()"
+            (amenityToggled)="toggleAmenity($event)"
+          />
+        }
+      </section>
+
+      <!-- SECTION 5: IMAGES (Create Mode) -->
+      @if (data.action === 'create') {
+        <section class="dialog-card" aria-labelledby="room-images">
+          <h3 class="section-title" id="room-images">
+            <span aria-hidden="true" class="material-symbols-outlined">photo_library</span>
+            Hình ảnh phòng (tối đa 10 ảnh)
+          </h3>
+
+          <div class="upload-dropzone">
+            <input
+              id="file-input"
+              type="file"
+              accept="image/png, image/jpeg"
+              multiple
+              (change)="onFilesSelected($event)"
+              class="file-input-hidden"
+            />
+            <label for="file-input" class="dropzone-label">
+              <span aria-hidden="true" class="material-symbols-outlined dropzone-icon"
+                >cloud_upload</span
+              >
+              <span class="dropzone-text">Nhấn để chọn ảnh hoặc kéo thả vào đây</span>
+              <span class="dropzone-hint">Định dạng JPG, PNG (tối đa 5MB/ảnh)</span>
+            </label>
+          </div>
+
+          @if (previewUrls().length > 0) {
+            <div class="previews-grid">
+              @for (url of previewUrls(); track url; let i = $index) {
+                <div class="preview-item">
+                  <img [src]="url" alt="Ảnh xem trước" class="preview-img" />
+                  <button
+                    type="button"
+                    class="btn-remove-img"
+                    (click)="removeFile(i)"
+                    title="Xóa ảnh"
+                  >
+                    <span aria-hidden="true" class="material-symbols-outlined">close</span>
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </section>
+      }
+    </mat-dialog-content>
+    @if (error()) {
+      <div class="error-banner save-error" role="alert">
+        <span aria-hidden="true" class="material-symbols-outlined">error</span>
+        <span>{{ error() }}</span>
+      </div>
+    }
     <div class="dialog-actions">
+      @if (catalogsLoading()) {
+        <span class="catalog-status" role="status">Đang tải danh mục…</span>
+      }
+      @if (catalogsError()) {
+        <button type="button" class="btn-secondary" (click)="loadCatalogs()">
+          Tải lại danh mục
+        </button>
+      }
       <button type="button" class="btn-secondary" mat-dialog-close [disabled]="busy()">Hủy</button>
       <button
         type="submit"
         class="btn-primary"
-        [disabled]="busy() || catalogsLoading() || catalogsError() || form.invalid"
+        [disabled]="busy() || catalogsLoading() || catalogsError()"
       >
         <span aria-hidden="true" class="material-symbols-outlined">{{
           data.action === 'create' ? 'publish' : 'save'

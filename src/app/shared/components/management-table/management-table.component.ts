@@ -1,5 +1,12 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, contentChildren, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  contentChildren,
+  input,
+  output,
+} from '@angular/core';
 import { ManagementTableCellDirective } from './management-table-cell.directive';
 
 export interface ManagementTableColumn<T> {
@@ -29,6 +36,8 @@ export class ManagementTableComponent<T> {
   readonly columns = input.required<readonly ManagementTableColumn<T>[]>();
   readonly rowKey = input.required<(row: T) => string | number>();
   readonly caption = input.required<string>();
+  readonly stackOnNarrow = input(false);
+  readonly clickableRows = input(false);
   readonly loading = input(false);
   readonly disabled = input(false);
   readonly error = input('');
@@ -39,6 +48,7 @@ export class ManagementTableComponent<T> {
   readonly pageSizeOptions = [10, 20, 30] as const;
   readonly pageSizeChange = output<number>();
   readonly pageChange = output<number>();
+  readonly rowClick = output<T>();
   readonly rowDblClick = output<T>();
   readonly retry = output<void>();
   readonly cells = contentChildren(ManagementTableCellDirective);
@@ -55,6 +65,21 @@ export class ManagementTableComponent<T> {
 
   cellTemplate(key: string) {
     return this.cells().find((cell) => cell.column() === key)?.template ?? null;
+  }
+
+  handleRowClick(event: MouseEvent, row: T): void {
+    if (!this.clickableRows() || this.disabled() || event.defaultPrevented) return;
+
+    const target = event.target;
+    if (
+      target instanceof Element &&
+      target.closest(
+        'a[href], button, input, select, textarea, label, summary, [contenteditable], [role="button"], [role="link"]',
+      )
+    ) {
+      return;
+    }
+    this.rowClick.emit(row);
   }
 
   changePageSize(value: string): void {

@@ -3,14 +3,18 @@ import {
   Component,
   computed,
   effect,
+  inject,
   input,
   output,
   signal,
 } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { switchMap, timer } from 'rxjs';
 import { Property } from '@model/property/property.model';
-import { Room, RoomRentalStatus, ROOM_STATUS_LABELS } from '@model/room/room.model';
+import { Room, ROOM_STATUS_LABELS } from '@model/room/room.model';
 import { RoomUtils } from '@shared/utils/room-utils';
+import { RoomService } from '@services/room/room.service';
 import {
   ManagementTableComponent,
   ManagementTableColumn,
@@ -25,6 +29,7 @@ import { ManagementTableCellDirective } from '../management-table/management-tab
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PropertyRoomsComponent {
+  private readonly rooms = inject(RoomService);
   readonly property = input.required<Property>();
   readonly readOnly = input(false);
   readonly addRoom = output<void>();
@@ -33,6 +38,17 @@ export class PropertyRoomsComponent {
   readonly manageImages = output<Room>();
   readonly deleteRoom = output<Room>();
   readonly search = signal('');
+  private readonly keyword = computed(() => this.search().trim());
+  readonly roomSearch = rxResource({
+    params: () =>
+      !this.readOnly() && this.property().rentalMode === 'BY_ROOM' && this.keyword()
+        ? { propertyId: this.property().id, keyword: this.keyword() }
+        : undefined,
+    stream: ({ params }) =>
+      timer(250).pipe(
+        switchMap(() => this.rooms.searchPropertyRooms(params.propertyId, params.keyword)),
+      ),
+  });
   readonly status = signal('');
   readonly page = signal(0);
   readonly pageSize = signal(10);
@@ -76,12 +92,15 @@ export class PropertyRoomsComponent {
     });
   }
   readonly filtered = computed(() => {
-    const search = this.search().trim().toLocaleLowerCase('vi');
-    return this.property().rooms.filter(
+    const keyword = this.keyword().toLocaleLowerCase('vi');
+    const localSearch = this.readOnly();
+    const matches = this.roomSearch.hasValue() ? this.roomSearch.value() : [];
+    const rooms = keyword && !localSearch ? matches : this.property().rooms;
+    return rooms.filter(
       (room) =>
         (!this.status() || room.bookingAvailability === this.status()) &&
-        (!search ||
-          `${room.displayName} ${room.roomTypeName}`.toLocaleLowerCase('vi').includes(search)),
+        (!localSearch ||
+          `${room.displayName} ${room.roomTypeName}`.toLocaleLowerCase('vi').includes(keyword)),
     );
   });
   readonly groups = computed(() => {

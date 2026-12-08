@@ -8,7 +8,11 @@ export function createPropertyUnitForm(fb: FormBuilder) {
       Validators.maxLength(30),
       Validators.pattern(/\S/),
     ]),
-    floorNumber: fb.control<number | null>(null, [Validators.min(0), Validators.pattern(/^\d+$/)]),
+    floorNumber: fb.control<number | null>(null, [
+      Validators.required,
+      Validators.min(0),
+      Validators.pattern(/^\d+$/),
+    ]),
     roomTypeId: fb.control<string | null>(null),
     price: fb.control<number | null>(null, Validators.min(0.01)),
     electricityPrice: fb.control<number | null>(null, Validators.min(0)),

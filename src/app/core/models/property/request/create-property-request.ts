@@ -12,7 +12,7 @@ export interface DefaultRoomRequest {
 }
 export interface CreateRoomItemRequest extends DefaultRoomRequest {
   roomNumber: string;
-  amenityIds?: string[];
+  amenityIds: string[];
 }
 export interface CreateFloorRequest {
   floorNumber: number | null;

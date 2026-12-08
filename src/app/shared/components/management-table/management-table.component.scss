@@ -12,6 +12,21 @@
   border-radius: var(--radius-lg);
   background: var(--surface);
 }
+.stack-on-narrow {
+  container: management-table-layout / inline-size;
+
+  td {
+    overflow-wrap: anywhere;
+  }
+}
+
+.cell-label {
+  display: none;
+}
+
+.cell-value {
+  display: contents;
+}
 .table-scroll {
   width: 100%;
   overflow-x: auto;
@@ -77,6 +92,13 @@ td {
 tbody tr:hover {
   background: var(--primary-subtle);
 }
+.clickable-row {
+  cursor: pointer;
+
+  &:focus-within {
+    background: var(--primary-subtle);
+  }
+}
 .table-state {
   padding: var(--space-3xl);
   text-align: center !important;
@@ -109,8 +131,65 @@ tbody tr:hover {
 }
 .page-numbers {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
+}
+
+@container management-table-layout (max-width: 780px) {
+  table,
+  tbody,
+  tr,
+  td {
+    display: block;
+  }
+
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  tbody tr {
+    padding: var(--space-sm) 0 var(--space-md);
+
+    & + tr {
+      border-top: 1px solid var(--border);
+    }
+  }
+
+  td:not(.table-state) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--space-sm);
+    align-items: baseline;
+    padding: var(--space-xs) var(--space-md);
+    border-top: 0;
+    text-align: left !important;
+  }
+
+  .cell-label {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+  }
+
+  .cell-value {
+    display: block;
+    min-width: 0;
+  }
+
+  td:first-child .cell-label,
+  .cell-actions .cell-label {
+    display: none;
+  }
+
+  td:not(.table-state):is(:first-child, .cell-actions) {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: var(--space-sm);
+  }
 }
 .page-btn {
   min-width: 34px;
@@ -127,7 +206,10 @@ tbody tr:hover {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
   &:hover:not(:disabled):not(.is-active) {
     background: var(--surface-container-low);
     color: var(--text-primary);

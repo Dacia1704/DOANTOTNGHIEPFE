@@ -1,0 +1,139 @@
+<div class="dialog-container">
+  <header class="dialog-header">
+    <h2 mat-dialog-title>Sửa thông tin cơ sở</h2>
+    <button
+      type="button"
+      class="btn-icon"
+      mat-dialog-close
+      aria-label="Đóng hộp thoại sửa cơ sở"
+      [disabled]="saving()"
+    >
+      <span aria-hidden="true" class="material-symbols-outlined">close</span>
+    </button>
+  </header>
+
+  @let controls = form.controls;
+  @let formBlocked = loading() || saving() || !!catalogError();
+  <form class="dialog-form" [formGroup]="form" (ngSubmit)="save()">
+    <mat-dialog-content class="dialog-body">
+      @if (loading()) {
+        <p class="field-hint" role="status">Đang tải loại cơ sở và tiện ích…</p>
+      }
+      @if (catalogError()) {
+        <div class="catalog-error">
+          <p class="error-banner" role="alert">{{ catalogError() }}</p>
+          <button type="button" class="btn-secondary" (click)="loadCatalogs()">Thử lại</button>
+        </div>
+      }
+
+      <fieldset class="property-fields" [disabled]="formBlocked">
+        <section class="dialog-card" aria-labelledby="property-edit-details">
+          <h3 class="section-title" id="property-edit-details">
+            <span aria-hidden="true" class="material-symbols-outlined">apartment</span>
+            Thông tin chung
+          </h3>
+          <div class="form-grid">
+            <label class="form-group span-all">
+              <span>Tên cơ sở <span class="required">*</span></span>
+              <input
+                class="input"
+                formControlName="name"
+                maxlength="100"
+                required
+                [attr.aria-invalid]="controls.name.invalid && controls.name.touched ? 'true' : null"
+                [attr.aria-describedby]="
+                  controls.name.invalid && controls.name.touched ? 'property-edit-name-error' : null
+                "
+              />
+              @if (controls.name.invalid && controls.name.touched) {
+                <span id="property-edit-name-error" class="field-error" role="alert">
+                  Nhập tên cơ sở có tối đa 100 ký tự và ít nhất một ký tự ngoài khoảng trắng.
+                </span>
+              }
+            </label>
+            <label class="form-group">
+              <span>Loại cơ sở <span class="required">*</span></span>
+              <select
+                class="input"
+                formControlName="propertyTypeId"
+                required
+                [attr.aria-invalid]="
+                  controls.propertyTypeId.invalid && controls.propertyTypeId.touched ? 'true' : null
+                "
+                [attr.aria-describedby]="
+                  controls.propertyTypeId.invalid && controls.propertyTypeId.touched
+                    ? 'property-edit-type-error'
+                    : null
+                "
+              >
+                <option value="">Chọn loại cơ sở</option>
+                @for (type of propertyTypes(); track type.id) {
+                  <option [value]="type.id">{{ type.name }}</option>
+                }
+              </select>
+              @if (controls.propertyTypeId.invalid && controls.propertyTypeId.touched) {
+                <span id="property-edit-type-error" class="field-error" role="alert">
+                  Chọn một loại cơ sở trong danh mục.
+                </span>
+              }
+            </label>
+            <label class="form-group">
+              Tổng số tầng
+              <input
+                class="input"
+                formControlName="totalFloors"
+                inputmode="numeric"
+                [attr.aria-invalid]="
+                  controls.totalFloors.invalid && controls.totalFloors.touched ? 'true' : null
+                "
+                [attr.aria-describedby]="
+                  controls.totalFloors.invalid && controls.totalFloors.touched
+                    ? 'property-edit-floors-error'
+                    : 'property-edit-floors-hint'
+                "
+              />
+              @if (controls.totalFloors.invalid && controls.totalFloors.touched) {
+                <span id="property-edit-floors-error" class="field-error" role="alert">
+                  Nhập số nguyên từ 0 đến 2.147.483.647.
+                </span>
+              } @else {
+                <span id="property-edit-floors-hint" class="field-hint">Có thể để trống.</span>
+              }
+            </label>
+          </div>
+        </section>
+
+        <section class="dialog-card" aria-labelledby="property-edit-amenities">
+          <h3 class="section-title" id="property-edit-amenities">
+            <span aria-hidden="true" class="material-symbols-outlined">checklist</span>
+            {{ wholeHouse ? 'Tiện ích căn nhà' : 'Tiện ích chung của cơ sở' }}
+          </h3>
+          @if (!loading() && !catalogError()) {
+            <app-amenity-picker
+              [amenities]="amenityOptions()"
+              [selectedIds]="controls.amenityIds.value"
+              [disabled]="saving()"
+              (amenityToggled)="toggleAmenity($event)"
+            />
+          }
+          @if (controls.amenityIds.invalid && controls.amenityIds.touched) {
+            <p class="field-error" role="alert">Kiểm tra lại các tiện ích đã chọn.</p>
+          }
+        </section>
+      </fieldset>
+    </mat-dialog-content>
+
+    @if (saveError()) {
+      <p class="error-banner save-error" role="alert">{{ saveError() }}</p>
+    }
+    <div class="dialog-actions">
+      <button type="button" class="btn-secondary" mat-dialog-close [disabled]="saving()">
+        Hủy
+      </button>
+      <button type="submit" class="btn-primary" [disabled]="formBlocked">
+        <span aria-hidden="true" class="material-symbols-outlined">save</span>
+        {{ saving() ? 'Đang lưu…' : 'Lưu thay đổi' }}
+      </button>
+    </div>
+  </form>
+</div>

@@ -71,8 +71,12 @@
       [columns]="roomColumns"
       [rowKey]="roomKey"
       caption="Danh sách phòng cho thuê"
+      [stackOnNarrow]="true"
       [pagination]="pagination()"
       [pageSize]="pageSize()"
+      [loading]="roomSearch.isLoading()"
+      [error]="roomSearch.error() ? 'Không tìm được phòng. Vui lòng thử lại.' : ''"
+      (retry)="roomSearch.reload()"
       (pageChange)="page.set($event)"
       (pageSizeChange)="pageSize.set($event)"
       emptyMessage="Không có phòng phù hợp với bộ lọc."
@@ -81,7 +85,9 @@
         <header class="units-heading">
           <div>
             <h2>Phòng cho thuê riêng</h2>
-            <p>{{ filtered().length }} / {{ property().rooms.length }} phòng tại cơ sở này</p>
+            @if (!roomSearch.isLoading() && !roomSearch.error()) {
+              <p>{{ filtered().length }} / {{ property().rooms.length }} phòng tại cơ sở này</p>
+            }
           </div>
           @if (!readOnly() && property().rentalMode === 'BY_ROOM') {
             <button type="button" class="btn-primary" (click)="addRoom.emit()">

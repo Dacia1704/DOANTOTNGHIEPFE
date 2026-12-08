@@ -5,6 +5,7 @@ export interface Property {
   id: string;
   landlordId?: string;
   name: string;
+  storedName?: string;
   propertyTypeId: string;
   propertyTypeName: string;
   rentalMode: PropertyRentalMode;

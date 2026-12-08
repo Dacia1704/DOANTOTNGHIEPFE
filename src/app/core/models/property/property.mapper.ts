@@ -14,6 +14,7 @@ export class PropertyMapper {
       id: dto.id,
       landlordId: dto.landlordId,
       name: /^Cơ sở [0-9a-f-]{36}$/i.test(dto.name) ? `Cơ sở tại ${dto.addressLine}` : dto.name,
+      storedName: dto.name,
       propertyTypeId: dto.propertyTypeId,
       propertyTypeName:
         dto.propertyTypeId === '00000000-0000-0000-0000-000000000011'

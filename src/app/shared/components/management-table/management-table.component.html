@@ -1,4 +1,8 @@
-<div class="management-table" [attr.aria-busy]="loading()">
+<div
+  class="management-table"
+  [class.stack-on-narrow]="stackOnNarrow()"
+  [attr.aria-busy]="loading()"
+>
   <div class="table-toolbar"><ng-content select="[tableToolbar]" /></div>
   @if (loading()) {
     <div class="table-state" role="status">
@@ -13,16 +17,17 @@
     </div>
   } @else {
     <div class="table-scroll" role="region" [attr.aria-label]="caption()" tabindex="0">
-      <table>
+      <table role="table">
         <caption>
           {{
             caption()
           }}
         </caption>
-        <thead>
-          <tr>
+        <thead role="rowgroup">
+          <tr role="row">
             @for (column of columns(); track column.key) {
               <th
+                role="columnheader"
                 scope="col"
                 [style.text-align]="column.align || 'left'"
                 [style.width]="column.width"
@@ -32,25 +37,39 @@
             }
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           @for (row of rows(); track rowKey()(row); let index = $index) {
-            <tr (dblclick)="rowDblClick.emit(row)">
+            <tr
+              role="row"
+              [class.clickable-row]="clickableRows() && !disabled()"
+              (click)="handleRowClick($event, row)"
+              (dblclick)="rowDblClick.emit(row)"
+            >
               @for (column of columns(); track column.key) {
-                <td [style.text-align]="column.align || 'left'">
-                  @if (cellTemplate(column.key); as template) {
-                    <ng-container
-                      [ngTemplateOutlet]="template"
-                      [ngTemplateOutletContext]="{ $implicit: row, index }"
-                    />
-                  } @else {
-                    {{ column.value?.(row) ?? '—' }}
+                <td
+                  role="cell"
+                  [class.cell-actions]="column.key === 'actions'"
+                  [style.text-align]="column.align || 'left'"
+                >
+                  @if (stackOnNarrow()) {
+                    <span class="cell-label" aria-hidden="true">{{ column.label }}</span>
                   }
+                  <div class="cell-value">
+                    @if (cellTemplate(column.key); as template) {
+                      <ng-container
+                        [ngTemplateOutlet]="template"
+                        [ngTemplateOutletContext]="{ $implicit: row, index }"
+                      />
+                    } @else {
+                      {{ column.value?.(row) ?? '—' }}
+                    }
+                  </div>
                 </td>
               }
             </tr>
           } @empty {
-            <tr>
-              <td [attr.colspan]="columns().length" class="table-state">
+            <tr role="row">
+              <td role="cell" [attr.colspan]="columns().length" class="table-state">
                 <span class="material-symbols-outlined" aria-hidden="true">inbox</span>
                 <p class="empty-title">{{ emptyMessage() }}</p>
                 @if (emptyDescription()) {
