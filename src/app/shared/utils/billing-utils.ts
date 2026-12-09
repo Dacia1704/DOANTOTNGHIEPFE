@@ -89,4 +89,10 @@ export class BillingUtils {
   static published(listing: Listing): boolean {
     return listing.status === 'PUBLISHED' && this.future(listing.expiresAt);
   }
+  static isListingActive(listing: Listing): boolean {
+    return (
+      this.published(listing) ||
+      (listing.status === 'PENDING' && this.future(listing.pendingExpiresAt))
+    );
+  }
 }

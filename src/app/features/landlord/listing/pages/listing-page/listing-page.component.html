@@ -211,7 +211,7 @@
             Duyệt tin</button
           ><button class="danger" [disabled]="busy()" (click)="edit(listing, true)">Từ chối</button>
         } @else if (!admin) {
-          @if (holding(listing)) {
+          @if (ui.isListingActive(listing)) {
             <button [disabled]="busy()" (click)="action(listing, 'hide')">Ẩn tin</button>
           } @else {
             <button [disabled]="busy()" (click)="edit(listing)">Sửa nội dung</button
@@ -219,7 +219,7 @@
               Gửi duyệt lại
             </button>
           }
-          @if (holding(listing)) {
+          @if (ui.isListingActive(listing)) {
             <button class="subtle" [disabled]="busy()" (click)="allocation(listing)">
               Phân bổ / thu hồi Boost
             </button>

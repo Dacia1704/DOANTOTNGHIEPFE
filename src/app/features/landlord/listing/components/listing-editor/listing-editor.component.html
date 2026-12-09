@@ -44,10 +44,10 @@
             }
           </select></label
         >
-        @if (!loading() && !properties().length) {
+        @if (!loading() && !error() && !properties().length) {
           <p class="notice warning">
-            Chưa có cơ sở sẵn sàng cho thuê. Tạo cơ sở và phòng tại “Cơ sở cho thuê của tôi” trước
-            khi đăng bài.
+            Chưa có cơ sở đủ điều kiện đăng tin. Cơ sở cần còn phòng/căn trống và chưa có tin còn
+            hạn đang chờ duyệt hoặc đang hiển thị.
           </p>
         }
       }

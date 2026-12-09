@@ -130,12 +130,6 @@ export class ListingPageComponent {
     this.statusFilter.set('');
     if (this.admin) this.load(0);
   }
-  holding(listing: Listing): boolean {
-    return (
-      BillingUtils.published(listing) ||
-      (listing.status === 'PENDING' && BillingUtils.future(listing.pendingExpiresAt))
-    );
-  }
   locationAddress(listing: Listing): string {
     return [
       listing.property?.addressLine,

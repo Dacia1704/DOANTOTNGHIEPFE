@@ -64,18 +64,36 @@ export class ListingEditorComponent {
     this.error.set('');
     forkJoin({
       properties: this.propertiesApi.getAllMine(),
+      listings: this.api.allMine(),
       current: this.subscriptionsApi.current(),
       boosts: this.boostsApi.active(),
     })
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
-        next: ({ properties, current, boosts }) => {
-          this.properties.set(properties.filter((property) => property.availableCount > 0));
+        next: ({ properties, listings, current, boosts }) => {
+          const listedPropertyIds = new Set(
+            listings
+              .filter((listing) => BillingUtils.isListingActive(listing))
+              .map((listing) => listing.propertyId),
+          );
+          const eligibleProperties = properties.filter(
+            (property) => property.availableCount > 0 && !listedPropertyIds.has(property.id),
+          );
+          this.properties.set(eligibleProperties);
+          const propertyControl = this.form.controls.propertyId;
+          if (
+            propertyControl.value &&
+            !eligibleProperties.some((property) => property.id === propertyControl.value)
+          ) {
+            propertyControl.reset();
+          }
           this.current.set(current);
           this.boosts.set(boosts);
           this.loading.set(false);
         },
         error: (error) => {
+          this.properties.set([]);
+          this.form.controls.propertyId.reset();
           this.error.set(BillingUtils.error(error));
           this.loading.set(false);
         },
