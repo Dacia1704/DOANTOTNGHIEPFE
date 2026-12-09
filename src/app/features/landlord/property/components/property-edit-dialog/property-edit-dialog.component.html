@@ -1,10 +1,10 @@
 <div class="dialog-container">
   <header class="dialog-header">
-    <h2 mat-dialog-title>Sửa thông tin cơ sở</h2>
+    <h2 mat-dialog-title>Sửa cơ sở</h2>
     <button
       type="button"
       class="btn-icon"
-      mat-dialog-close
+      (click)="close()"
       aria-label="Đóng hộp thoại sửa cơ sở"
       [disabled]="saving()"
     >
@@ -17,7 +17,7 @@
   <form class="dialog-form" [formGroup]="form" (ngSubmit)="save()">
     <mat-dialog-content class="dialog-body">
       @if (loading()) {
-        <p class="field-hint" role="status">Đang tải loại cơ sở và tiện ích…</p>
+        <p class="field-hint" role="status">Đang tải danh mục cho thuê và tiện ích…</p>
       }
       @if (catalogError()) {
         <div class="catalog-error">
@@ -100,8 +100,150 @@
                 <span id="property-edit-floors-hint" class="field-hint">Có thể để trống.</span>
               }
             </label>
+            <div class="form-group span-all">
+              <span>Hình thức cho thuê</span>
+              <strong>{{ rentalModeLabel }}</strong>
+            </div>
           </div>
         </section>
+
+        <section class="dialog-card" aria-labelledby="property-edit-location">
+          <h3 class="section-title" id="property-edit-location">
+            <span aria-hidden="true" class="material-symbols-outlined">location_on</span>
+            Địa chỉ và vị trí
+          </h3>
+          <app-property-location-fields [form]="location" [disabled]="formBlocked" />
+        </section>
+
+        @if (house; as unit) {
+          <section
+            class="dialog-card"
+            aria-labelledby="property-edit-house"
+            [formGroup]="houseForm"
+          >
+            <h3 class="section-title" id="property-edit-house">
+              <span aria-hidden="true" class="material-symbols-outlined">home</span>
+              Thông tin cho thuê nguyên căn
+            </h3>
+            <div class="form-grid house-fields">
+              <label class="form-group">
+                Loại căn cho thuê
+                <select class="input" formControlName="roomTypeId" required>
+                  @if (legacyHouseType()) {
+                    <option [value]="unit.roomTypeId">{{ unit.roomTypeName }}</option>
+                  }
+                  @for (type of roomTypes(); track type.id) {
+                    <option [value]="type.id">{{ type.name }}</option>
+                  }
+                </select>
+              </label>
+              @if (houseStatusLocked) {
+                <div class="form-group">
+                  <span>Trạng thái cho thuê</span>
+                  <strong>{{
+                    unit.bookingAvailability === 'HELD' ? 'Đang giữ chỗ' : 'Đã thuê'
+                  }}</strong>
+                </div>
+              } @else {
+                <label class="form-group">
+                  Trạng thái cho thuê
+                  <select class="input" formControlName="rentalStatus" required>
+                    @for (status of statuses; track status) {
+                      <option [value]="status">
+                        {{ status === 'AVAILABLE' ? 'Còn trống' : statusLabels[status] }}
+                      </option>
+                    }
+                  </select>
+                </label>
+              }
+              <label class="form-group">
+                Giá thuê / tháng (đ)
+                <input
+                  class="input"
+                  formControlName="price"
+                  type="number"
+                  min="0.01"
+                  step="any"
+                  required
+                />
+              </label>
+              <label class="form-group">
+                Diện tích (m²)
+                <input
+                  class="input"
+                  formControlName="areaM2"
+                  type="number"
+                  min="0.01"
+                  step="any"
+                  required
+                />
+              </label>
+              <label class="form-group">
+                Số người tối đa
+                <input
+                  class="input"
+                  formControlName="maxOccupants"
+                  type="number"
+                  min="1"
+                  step="1"
+                  required
+                />
+              </label>
+              <label class="form-group">
+                Tiền cọc (đ)
+                <input
+                  class="input"
+                  formControlName="defaultDeposit"
+                  type="number"
+                  min="0"
+                  step="any"
+                  required
+                />
+              </label>
+              <label class="form-group">
+                Giá điện (đ)
+                <input
+                  class="input"
+                  formControlName="electricityPrice"
+                  type="number"
+                  min="0"
+                  step="any"
+                  required
+                />
+              </label>
+              <label class="form-group">
+                Giá nước (đ)
+                <input
+                  class="input"
+                  formControlName="waterPrice"
+                  type="number"
+                  min="0"
+                  step="any"
+                  required
+                />
+              </label>
+              <label class="form-group">
+                Phí dịch vụ (đ)
+                <input
+                  class="input"
+                  formControlName="serviceFee"
+                  type="number"
+                  min="0"
+                  step="any"
+                  required
+                />
+              </label>
+            </div>
+            <p class="field-hint">Nhập 0 cho khoản phí hoặc tiền cọc không thu.</p>
+            <h4 class="section-subtitle">Tiện ích bổ sung của căn nhà</h4>
+            <app-amenity-picker
+              [amenities]="houseAmenityOptions()"
+              [selectedIds]="houseForm.controls.amenityIds.value"
+              [disabled]="formBlocked"
+              (amenityToggled)="toggleAmenity($event, houseForm.controls.amenityIds)"
+            />
+          </section>
+        }
 
         <section class="dialog-card" aria-labelledby="property-edit-amenities">
           <h3 class="section-title" id="property-edit-amenities">
@@ -120,6 +262,43 @@
             <p class="field-error" role="alert">Kiểm tra lại các tiện ích đã chọn.</p>
           }
         </section>
+
+        <section class="dialog-card property-photos" aria-label="Ảnh của cơ sở">
+          <app-property-photo-picker
+            [label]="wholeHouse ? 'Ảnh căn nhà' : 'Ảnh chung của cơ sở'"
+            [photos]="photos()"
+            (photosChange)="setPhotos($event)"
+            [disabled]="formBlocked"
+          />
+          @if (savedPhotos().length) {
+            <h3 class="saved-photos-title">Ảnh đã lưu</h3>
+            <ul class="saved-photos" aria-label="Ảnh đã lưu">
+              @for (image of savedPhotos(); track image.key; let index = $index) {
+                @let removed = removedPhotos().has(image.key);
+                <li class="saved-photo" [class.pending-removal]="removed">
+                  <img [src]="imageSrc(image.url)" [alt]="'Ảnh đã lưu ' + (index + 1)" />
+                  <button
+                    type="button"
+                    class="btn-secondary photo-action"
+                    [disabled]="formBlocked"
+                    [attr.aria-label]="(removed ? 'Hoàn tác xóa ảnh ' : 'Xóa ảnh ') + (index + 1)"
+                    (click)="togglePhotoRemoval(image)"
+                  >
+                    <span aria-hidden="true" class="material-symbols-outlined">{{
+                      removed ? 'undo' : 'delete'
+                    }}</span>
+                    {{ removed ? 'Hoàn tác' : 'Xóa' }}
+                  </button>
+                </li>
+              }
+            </ul>
+            @if (removedPhotos().size) {
+              <p class="field-hint" role="status">
+                {{ removedPhotos().size }} ảnh sẽ được xóa khi lưu.
+              </p>
+            }
+          }
+        </section>
       </fieldset>
     </mat-dialog-content>
 
@@ -127,8 +306,8 @@
       <p class="error-banner save-error" role="alert">{{ saveError() }}</p>
     }
     <div class="dialog-actions">
-      <button type="button" class="btn-secondary" mat-dialog-close [disabled]="saving()">
-        Hủy
+      <button type="button" class="btn-secondary" (click)="close()" [disabled]="saving()">
+        {{ savedChanges() ? 'Đóng' : 'Hủy' }}
       </button>
       <button type="submit" class="btn-primary" [disabled]="formBlocked">
         <span aria-hidden="true" class="material-symbols-outlined">save</span>

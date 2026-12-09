@@ -129,4 +129,10 @@
       }
     </div>
   </details>
+  <app-property-photo-picker
+    [label]="'Ảnh phòng thứ ' + (index() + 1)"
+    [photos]="photos()"
+    (photosChange)="photos.set($event)"
+    [disabled]="uploadsDisabled()"
+  />
 </article>

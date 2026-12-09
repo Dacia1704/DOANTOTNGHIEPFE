@@ -135,10 +135,6 @@ button:disabled {
   font-weight: 600;
   font-size: 0.95rem;
 }
-.whole-house > .actions {
-  justify-content: flex-end;
-  flex-wrap: wrap;
-}
 @container (max-width: 720px) {
   .house-facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));

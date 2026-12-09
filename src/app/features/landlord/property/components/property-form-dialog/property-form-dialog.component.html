@@ -2,19 +2,20 @@
   <header class="dialog-header">
     <div>
       <p class="eyebrow">THÊM KHÔNG GIAN CHO THUÊ</p>
-      <h2 mat-dialog-title>Tạo cơ sở mới</h2>
+      <h2 mat-dialog-title>{{ createdProperty() ? 'Tải ảnh' : 'Tạo cơ sở mới' }}</h2>
       <p>
         {{
-          isWhole()
-            ? 'Thông tin và giá thuê cho toàn bộ căn nhà.'
-            : 'Một địa chỉ chung, linh hoạt cho từng phòng.'
+          createdProperty()?.name ||
+            (isWhole()
+              ? 'Thông tin và giá thuê cho toàn bộ căn nhà.'
+              : 'Một địa chỉ chung, linh hoạt cho từng phòng.')
         }}
       </p>
     </div>
     <button
       type="button"
       class="btn-icon"
-      mat-dialog-close
+      (click)="close()"
       [disabled]="busy()"
       aria-label="Đóng form"
     >
@@ -45,7 +46,55 @@
     @if (error()) {
       <div class="error-banner" role="alert">{{ error() }}</div>
     }
-    @if (loading()) {
+    @if (createdProperty()) {
+      <section class="photo-progress" aria-label="Kết quả tải ảnh">
+        <div class="photo-progress-heading">
+          <span aria-hidden="true" class="material-symbols-outlined">{{
+            busy() ? 'cloud_upload' : 'check_circle'
+          }}</span>
+          <div>
+            <h3>{{ isWhole() ? 'Đã tạo nhà cho thuê' : 'Đã tạo cơ sở và các phòng' }}</h3>
+            <p role="status">
+              @if (isWhole()) {
+                {{ busy() ? 'Đang tải ảnh căn nhà…' : 'Chưa tải được ảnh căn nhà.' }}
+              } @else if (busy()) {
+                Đang tải ảnh · {{ totalPhotoUploads() - pendingUploads().length }}/{{
+                  totalPhotoUploads()
+                }}
+                phòng hoàn tất
+              } @else {
+                Còn {{ pendingUploads().length }} phòng chưa hoàn tất tải ảnh.
+              }
+            </p>
+          </div>
+        </div>
+        @if (busy()) {
+          <progress
+            aria-label="Tiến trình tải ảnh"
+            [max]="totalPhotoUploads()"
+            [value]="totalPhotoUploads() - pendingUploads().length"
+          ></progress>
+        } @else {
+          <ul class="photo-issues">
+            @for (item of pendingUploads(); track item.roomNumber) {
+              <li>
+                <strong>{{
+                  item.roomNumber === null ? 'Ảnh căn nhà' : 'Phòng ' + item.roomNumber
+                }}</strong>
+                <span>{{ item.error }}</span>
+              </li>
+            }
+          </ul>
+          <p class="hint">
+            {{
+              isWhole()
+                ? 'Bạn có thể bổ sung ảnh khi sửa cơ sở.'
+                : 'Bạn có thể bổ sung ảnh trong phần quản lý phòng sau khi hoàn tất.'
+            }}
+          </p>
+        }
+      </section>
+    } @else if (loading()) {
       <div class="loading" role="status">Đang tải danh mục và địa chỉ…</div>
     } @else if (!propertyTypes().length || !roomTypes().length || !provinces().length) {
       <div class="loading">
@@ -298,7 +347,16 @@
               người thuê.
             </p>
           </div>
-          @if (!isWhole()) {
+          @if (isWhole()) {
+            <div class="defaults-panel house-photo-panel">
+              <app-property-photo-picker
+                label="Ảnh căn nhà"
+                [photos]="housePhotos()"
+                (photosChange)="setHousePhotos($event)"
+                [disabled]="busy()"
+              />
+            </div>
+          } @else {
             <div class="rooms-title">
               <div>
                 <h3>Danh sách phòng</h3>
@@ -316,7 +374,10 @@
                   [index]="i"
                   [canRemove]="units.length > 1"
                   [whole]="info.controls.rentalMode.value === 'WHOLE'"
+                  [photos]="unitPhotos().get(unit) ?? []"
+                  [uploadsDisabled]="busy()"
                   (remove)="removeUnit(i)"
+                  (photosChange)="setUnitPhotos(unit, $event)"
                 />
               }
             </div>
@@ -387,6 +448,12 @@
                 <p>Giá nước: {{ fee(defaults.controls.waterPrice.value) }}</p>
                 <p>Phí dịch vụ: {{ fee(defaults.controls.serviceFee.value) }}</p>
               </div>
+              @if (housePhotos().length) {
+                <p class="review-photo">
+                  <img [src]="housePhotos()[0].previewUrl" alt="" />
+                  {{ housePhotos().length }} ảnh căn nhà
+                </p>
+              }
             </div>
           } @else {
             <div class="review-table">
@@ -399,6 +466,7 @@
                     <th>Giá thuê / tháng</th>
                     <th>Diện tích</th>
                     <th>Số người</th>
+                    <th>Ảnh phòng</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -429,9 +497,19 @@
                           unit.controls.maxOccupants.value ?? defaults.controls.maxOccupants.value
                         }}
                       </td>
+                      <td>
+                        @if (unitPhotos().get(unit); as photos) {
+                          <span class="review-photo">
+                            <img [src]="photos[0].previewUrl" alt="" />
+                            {{ photos.length }} ảnh
+                          </span>
+                        } @else {
+                          <span class="hint">Chưa chọn</span>
+                        }
+                      </td>
                     </tr>
                     <tr class="review-fees">
-                      <td colspan="6">
+                      <td colspan="7">
                         <div>
                           <span
                             >Cọc:
@@ -477,53 +555,69 @@
             <span aria-hidden="true" class="material-symbols-outlined">check_circle</span
             >{{
               isWhole()
-                ? 'Thông tin căn nhà được lưu cùng giá thuê và tiện ích. Bạn có thể bổ sung ảnh sau khi tạo.'
-                : 'Cơ sở và các phòng được tạo cùng nhau. Bạn có thể bổ sung ảnh riêng cho từng phòng sau khi tạo.'
+                ? 'Ảnh đã chọn sẽ tự tải lên sau khi căn nhà được tạo.'
+                : 'Ảnh đã chọn sẽ tự tải lên từng phòng sau khi cơ sở được tạo.'
             }}
           </p>
         </section>
       </fieldset>
     }
   </mat-dialog-content>
-  <mat-dialog-actions class="dialog-footer"
-    ><button
-      type="button"
-      class="btn-secondary"
-      [disabled]="busy()"
-      (click)="step() > 0 ? step.set(step() - 1) : null"
-      [hidden]="step() === 0"
-    >
-      Quay lại
-    </button>
-    @if (step() === 0) {
-      <button type="button" class="btn-secondary" mat-dialog-close [disabled]="busy()">Hủy</button>
-    }
-    <span class="footer-step">Bước {{ step() + 1 }} / 3</span>
-    @if (step() < 2) {
-      <button
+  @if (createdProperty()) {
+    <mat-dialog-actions class="dialog-footer upload-footer">
+      <button type="button" class="btn-secondary" [disabled]="busy()" (click)="close()">
+        Hoàn tất
+      </button>
+      @if (canRetryPhotos()) {
+        <button type="button" class="btn-primary" [disabled]="busy()" (click)="submit()">
+          {{ busy() ? 'Đang tải ảnh…' : 'Thử tải lại' }}
+          <span aria-hidden="true" class="material-symbols-outlined">refresh</span>
+        </button>
+      }
+    </mat-dialog-actions>
+  } @else {
+    <mat-dialog-actions class="dialog-footer"
+      ><button
         type="button"
-        class="btn-primary"
-        [disabled]="
-          busy() ||
-          loading() ||
-          !propertyTypes().length ||
-          !roomTypes().length ||
-          !provinces().length
-        "
-        (click)="next()"
+        class="btn-secondary"
+        [disabled]="busy()"
+        (click)="step() > 0 ? step.set(step() - 1) : null"
+        [hidden]="step() === 0"
       >
-        Tiếp tục<span aria-hidden="true" class="material-symbols-outlined">arrow_forward</span>
+        Quay lại
       </button>
-    } @else {
-      <button type="button" class="btn-primary" [disabled]="busy()" (click)="submit()">
-        {{
-          busy()
-            ? 'Đang tạo…'
-            : isWhole()
-              ? 'Tạo nhà cho thuê'
-              : 'Tạo cơ sở & ' + units.length + ' phòng'
-        }}<span aria-hidden="true" class="material-symbols-outlined">check</span>
-      </button>
-    }
-  </mat-dialog-actions>
+      @if (step() === 0) {
+        <button type="button" class="btn-secondary" mat-dialog-close [disabled]="busy()">
+          Hủy
+        </button>
+      }
+      <span class="footer-step">Bước {{ step() + 1 }} / 3</span>
+      @if (step() < 2) {
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="
+            busy() ||
+            loading() ||
+            !propertyTypes().length ||
+            !roomTypes().length ||
+            !provinces().length
+          "
+          (click)="next()"
+        >
+          Tiếp tục<span aria-hidden="true" class="material-symbols-outlined">arrow_forward</span>
+        </button>
+      } @else {
+        <button type="button" class="btn-primary" [disabled]="busy()" (click)="submit()">
+          {{
+            busy()
+              ? 'Đang tạo…'
+              : isWhole()
+                ? 'Tạo nhà cho thuê'
+                : 'Tạo cơ sở & ' + units.length + ' phòng'
+          }}<span aria-hidden="true" class="material-symbols-outlined">check</span>
+        </button>
+      }
+    </mat-dialog-actions>
+  }
 </div>

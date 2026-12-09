@@ -25,7 +25,7 @@ export class RoomImageDialogComponent {
 
   readonly imageUtils = ImageUtils;
 
-  readonly images = signal<RoomImage[]>([...(this.data.room.images || [])]);
+  readonly images = signal<RoomImage[]>([...(this.data.room.images ?? [])]);
   readonly busy = signal(false);
   readonly error = signal('');
   readonly success = signal('');
@@ -33,56 +33,68 @@ export class RoomImageDialogComponent {
 
   onFilesSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
-    if (!input.files || input.files.length === 0) return;
+    if (this.busy() || !input.files?.length) return;
 
     const files = Array.from(input.files);
     this.busy.set(true);
+    this.ref.disableClose = true;
     this.error.set('');
     this.success.set('');
 
-    this.roomService.uploadImages(this.data.room.id, files).pipe(
-      takeUntilDestroyed(this.destroyRef),
-      finalize(() => {
-        this.busy.set(false);
-        input.value = '';
-      }),
-    ).subscribe({
-      next: newImages => {
-        this.changed = true;
-        this.images.update(current => [...current, ...newImages]);
-        this.success.set(`Đã tải lên thành công ${newImages.length} ảnh.`);
-      },
-      error: (err: { status?: number; error?: { message?: string } }) => {
-        this.error.set(
-          err.error?.message ||
-            'Không tải được ảnh lên. Vui lòng kiểm tra định dạng và kích thước ảnh.',
-        );
-      },
-    });
+    this.roomService
+      .uploadImages(this.data.room.id, files)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => {
+          this.busy.set(false);
+          this.ref.disableClose = false;
+          input.value = '';
+        }),
+      )
+      .subscribe({
+        next: (newImages) => {
+          this.changed = true;
+          this.images.update((current) => [...current, ...newImages]);
+          this.success.set(`Đã tải lên thành công ${newImages.length} ảnh.`);
+        },
+        error: (err: { status?: number; error?: { message?: string } }) => {
+          this.error.set(
+            err.error?.message ||
+              'Không tải được ảnh lên. Vui lòng kiểm tra định dạng và kích thước ảnh.',
+          );
+        },
+      });
   }
 
   deleteImage(image: RoomImage): void {
     if (this.busy()) return;
     this.busy.set(true);
+    this.ref.disableClose = true;
     this.error.set('');
     this.success.set('');
 
-    this.roomService.deleteImage(this.data.room.id, image.id).pipe(
-      takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.busy.set(false)),
-    ).subscribe({
-      next: () => {
-        this.changed = true;
-        this.images.update(current => current.filter(img => img.id !== image.id));
-        this.success.set('Đã xóa ảnh.');
-      },
-      error: (err: { status?: number; error?: { message?: string } }) => {
-        this.error.set(err.error?.message || 'Không thể xóa ảnh. Vui lòng thử lại.');
-      },
-    });
+    this.roomService
+      .deleteImage(this.data.room.id, image.id)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => {
+          this.busy.set(false);
+          this.ref.disableClose = false;
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.changed = true;
+          this.images.update((current) => current.filter((img) => img !== image));
+          this.success.set('Đã xóa ảnh.');
+        },
+        error: (err: { status?: number; error?: { message?: string } }) => {
+          this.error.set(err.error?.message || 'Không thể xóa ảnh. Vui lòng thử lại.');
+        },
+      });
   }
 
   close(): void {
-    this.ref.close(this.changed);
+    if (!this.busy()) this.ref.close(this.changed);
   }
 }

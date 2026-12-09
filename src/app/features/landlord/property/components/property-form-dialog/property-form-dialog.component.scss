@@ -177,6 +177,11 @@ summary {
   border-radius: var(--radius-md);
   padding: var(--space-md);
 }
+
+.house-photo-panel {
+  margin-top: var(--space-md);
+  background: var(--surface);
+}
 .rooms-title {
   display: flex;
   align-items: center;
@@ -321,4 +326,75 @@ th {
 }
 .review-fees p {
   margin: var(--space-sm) 0 0;
+}
+
+.review-photo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.review-photo img {
+  width: 2rem;
+  height: 1.5rem;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+
+.photo-progress {
+  display: grid;
+  gap: var(--space-md);
+  border: 1px solid var(--border);
+  background: var(--background);
+  padding: var(--space-lg);
+  border-radius: var(--radius-md);
+}
+
+.photo-progress-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.photo-progress-heading > .material-symbols-outlined {
+  font-size: 1.5rem;
+  color: var(--primary);
+  background: var(--primary-subtle);
+  padding: 0.6rem;
+  border-radius: var(--radius);
+}
+
+.photo-progress p {
+  margin: 0.3rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.photo-progress progress {
+  width: 100%;
+  height: 0.75rem;
+  accent-color: var(--primary);
+}
+
+.photo-issues {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photo-issues li {
+  display: grid;
+  gap: 0.25rem;
+  padding: var(--space-md);
+  border-radius: var(--radius);
+  color: var(--error-text);
+  background: var(--error-bg);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.upload-footer {
+  justify-content: flex-end;
 }

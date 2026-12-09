@@ -1,0 +1,143 @@
+.room-photos {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.photos-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.photos-heading > .material-symbols-outlined {
+  color: var(--primary);
+  font-size: 1.125rem;
+}
+
+.photo-count {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.photo-drop {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.8rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  background: var(--background);
+  transition:
+    border-color 120ms,
+    background-color 120ms;
+}
+
+.photo-drop:hover,
+.photo-drop.dragging {
+  border-color: var(--primary);
+  background: var(--primary-subtle);
+}
+
+.drop-icon {
+  display: grid;
+  place-items: center;
+  width: 2.55rem;
+  aspect-ratio: 1;
+  background: var(--primary-subtle);
+  color: var(--primary);
+  border-radius: var(--radius);
+  font-size: 1.35rem;
+}
+
+.drop-copy {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.8rem;
+}
+
+.drop-copy > span {
+  color: var(--text-secondary);
+  font-size: 0.73rem;
+}
+
+.photo-select {
+  white-space: nowrap;
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5rem, 7rem));
+  gap: 0.55rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.photo-tile {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--background);
+  border: 1px solid var(--border);
+}
+
+.photo-tile > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-remove {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 72%);
+  color: white;
+  cursor: pointer;
+}
+
+.photo-remove .material-symbols-outlined {
+  font-size: 1rem;
+}
+
+.photo-remove:hover {
+  background: black;
+}
+
+.photo-error {
+  margin: 0;
+  color: var(--error);
+  font-size: 0.75rem;
+}
+
+button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+@media (max-width: 420px) {
+  .photo-drop {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .photo-select {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+  }
+
+  .photo-grid {
+    grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
+  }
+}

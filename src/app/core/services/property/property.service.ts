@@ -9,6 +9,8 @@ import { UpdatePropertyLocationRequest } from '@model/property/request/update-pr
 import { UpdatePropertyRequest } from '@model/property/request/update-property-request';
 import { Property, PropertyList } from '@model/property/property.model';
 import { PropertyMapper } from '@model/property/property.mapper';
+import { RoomImageResponse } from '@model/room/response/room-response';
+import { RoomImage } from '@model/room/room.model';
 
 @Injectable({ providedIn: 'root' })
 export class PropertyService {
@@ -57,6 +59,24 @@ export class PropertyService {
       .put<ApiResponse<PropertyResponse>>(`${this.api}/${encodeURIComponent(id)}/location`, request)
       .pipe(map((res) => PropertyMapper.fromResponse(res.data)));
   }
+  uploadImages(id: string, files: File[]): Observable<RoomImage[]> {
+    const body = new FormData();
+    for (const file of files) {
+      body.append('files', file);
+    }
+    return this.http
+      .post<ApiResponse<RoomImageResponse[]>>(`${this.api}/${encodeURIComponent(id)}/images`, body)
+      .pipe(map(({ data }) => data.map(PropertyMapper.imageFromResponse)));
+  }
+
+  deleteImage(id: string, imageId: string): Observable<void> {
+    return this.http
+      .delete<ApiResponse<void>>(
+        `${this.api}/${encodeURIComponent(id)}/images/${encodeURIComponent(imageId)}`,
+      )
+      .pipe(map(() => undefined));
+  }
+
   delete(id: string): Observable<void> {
     return this.http
       .delete<ApiResponse<void>>(`${this.api}/${encodeURIComponent(id)}`)

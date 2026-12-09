@@ -1,0 +1,50 @@
+.location-fields {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.location-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+
+.span-all {
+  grid-column: 1 / -1;
+}
+
+label {
+  display: grid;
+  gap: var(--space-xs);
+  font-size: 0.8rem;
+}
+
+summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+details .location-grid {
+  margin-top: var(--space-sm);
+}
+
+.field-hint,
+.field-error {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+.field-hint {
+  color: var(--text-secondary);
+}
+
+.field-error {
+  color: var(--error-text);
+}
+
+@media (max-width: 540px) {
+  .location-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

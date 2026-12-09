@@ -3,16 +3,31 @@ import {
   Component,
   DestroyRef,
   OnInit,
+  computed,
   inject,
   signal,
 } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { catchError, finalize, forkJoin, merge, of, switchMap } from 'rxjs';
+import {
+  catchError,
+  finalize,
+  forkJoin,
+  from,
+  map,
+  merge,
+  mergeMap,
+  of,
+  switchMap,
+  tap,
+  toArray,
+} from 'rxjs';
 import { PropertyService } from '@services/property/property.service';
 import { PropertyTypeService } from '@services/property/property-type.service';
 import { RoomTypeService } from '@services/room/room-type.service';
+import { RoomService } from '@services/room/room.service';
 import { AmenityService } from '@services/room/amenity.service';
 import { AddressService } from '@services/address/address.service';
 import { Property } from '@model/property/property.model';
@@ -27,11 +42,23 @@ import { Province } from '@model/address/province.model';
 import { Ward } from '@model/address/ward.model';
 import { TextUtils } from '@shared/utils/text-utils';
 import { RoomUtils } from '@shared/utils/room-utils';
-import { createPropertyUnitForm } from '../../models/property-unit-form';
+import { createPropertyUnitForm, PropertyUnitForm } from '../../models/property-unit-form';
+import {
+  PropertyPhotoDraft,
+  PropertyPhotoPickerComponent,
+  revokeRemovedPhotoPreviews,
+} from '../property-photo-picker/property-photo-picker.component';
 import { PropertyUnitEditorComponent } from '../property-unit-editor/property-unit-editor.component';
 import { LocationPickerComponent } from '@shared/components/location-picker/location-picker.component';
 import { LocationUtils } from '@shared/utils/location-utils';
 import { Coordinates, MapPlace } from '@model/maps/maps.model';
+
+interface PhotoUpload {
+  roomNumber: string | null;
+  files: File[];
+  error?: string;
+  canRetry: boolean;
+}
 
 @Component({
   selector: 'app-property-form-dialog',
@@ -39,6 +66,7 @@ import { Coordinates, MapPlace } from '@model/maps/maps.model';
     ReactiveFormsModule,
     MatDialogModule,
     PropertyUnitEditorComponent,
+    PropertyPhotoPickerComponent,
     LocationPickerComponent,
   ],
   templateUrl: './property-form-dialog.component.html',
@@ -48,6 +76,7 @@ import { Coordinates, MapPlace } from '@model/maps/maps.model';
 export class PropertyFormDialogComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly service = inject(PropertyService);
+  private readonly roomService = inject(RoomService);
   private readonly propertyTypesService = inject(PropertyTypeService);
   private readonly roomTypesService = inject(RoomTypeService);
   private readonly amenitiesService = inject(AmenityService);
@@ -56,6 +85,12 @@ export class PropertyFormDialogComponent implements OnInit {
   private readonly ref = inject(MatDialogRef<PropertyFormDialogComponent, Property>);
   readonly step = signal(0);
   readonly busy = signal(false);
+  readonly createdProperty = signal<Property | null>(null);
+  readonly unitPhotos = signal(new Map<PropertyUnitForm, PropertyPhotoDraft[]>());
+  readonly housePhotos = signal<PropertyPhotoDraft[]>([]);
+  readonly pendingUploads = signal<PhotoUpload[]>([]);
+  readonly totalPhotoUploads = signal(0);
+  readonly canRetryPhotos = computed(() => this.pendingUploads().some((item) => item.canRetry));
   readonly loading = signal(true);
   readonly error = signal('');
   readonly wardError = signal('');
@@ -106,6 +141,12 @@ export class PropertyFormDialogComponent implements OnInit {
   readonly units = this.fb.array([createPropertyUnitForm(this.fb)]);
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => {
+      for (const photos of this.unitPhotos().values()) {
+        revokeRemovedPhotoPreviews(photos);
+      }
+      revokeRemovedPhotoPreviews(this.housePhotos());
+    });
     merge(
       this.info.controls.provinceId.valueChanges,
       this.info.controls.wardId.valueChanges,
@@ -196,7 +237,28 @@ export class PropertyFormDialogComponent implements OnInit {
       this.units.push(createPropertyUnitForm(this.fb));
   }
   removeUnit(index: number): void {
-    if (this.units.length > 1) this.units.removeAt(index);
+    if (this.units.length <= 1) return;
+    this.setUnitPhotos(this.units.at(index), []);
+    this.units.removeAt(index);
+  }
+
+  setUnitPhotos(unit: PropertyUnitForm, photos: PropertyPhotoDraft[]): void {
+    this.unitPhotos.update((current) => {
+      revokeRemovedPhotoPreviews(current.get(unit) ?? [], photos);
+      const updated = new Map(current);
+      if (photos.length) updated.set(unit, photos);
+      else updated.delete(unit);
+      return updated;
+    });
+  }
+
+  setHousePhotos(photos: PropertyPhotoDraft[]): void {
+    revokeRemovedPhotoPreviews(this.housePhotos(), photos);
+    this.housePhotos.set(photos);
+  }
+
+  close(): void {
+    if (!this.busy()) this.ref.close(this.createdProperty() ?? undefined);
   }
   next(): void {
     this.error.set('');
@@ -259,6 +321,11 @@ export class PropertyFormDialogComponent implements OnInit {
   submit(): void {
     if (this.busy() || this.loading()) return;
     this.error.set('');
+    const created = this.createdProperty();
+    if (created) {
+      this.save(of(created));
+      return;
+    }
     if (this.info.invalid) {
       this.step.set(0);
       this.info.markAllAsTouched();
@@ -269,40 +336,112 @@ export class PropertyFormDialogComponent implements OnInit {
       return;
     }
     const floors = new Map<number | null, CreateFloorRequest>();
+    const uploads: PhotoUpload[] = [];
     for (const unit of this.isWhole() ? [] : this.units.controls) {
       const { floorNumber, ...values } = unit.getRawValue();
+      const roomNumber = values.roomNumber.trim();
       const floor = floors.get(floorNumber) ?? { floorNumber, rooms: [] };
-      floor.rooms.push({ ...values, roomNumber: values.roomNumber.trim() });
+      floor.rooms.push({ ...values, roomNumber });
       floors.set(floorNumber, floor);
+      const photos = this.unitPhotos().get(unit);
+      if (photos?.length) {
+        uploads.push({ roomNumber, files: photos.map((photo) => photo.file), canRetry: true });
+      }
     }
     if (this.isWhole()) {
       floors.set(null, { floorNumber: null, rooms: [{ roomNumber: 'WHOLE', amenityIds: [] }] });
+      if (this.housePhotos().length) {
+        uploads.push({
+          roomNumber: null,
+          files: this.housePhotos().map((photo) => photo.file),
+          canRetry: true,
+        });
+      }
     }
     const info = this.info.getRawValue();
-    this.busy.set(true);
-    this.ref.disableClose = true;
-    this.service
-      .create({
+    this.pendingUploads.set(uploads);
+    this.totalPhotoUploads.set(uploads.length);
+    this.save(
+      this.service.create({
         ...info,
         name: info.name.trim(),
         addressLine: info.addressLine.trim(),
         defaultRoom: this.defaults.getRawValue(),
         floors: [...floors.values()],
-      })
+      }),
+    );
+  }
+
+  private save(propertyRequest: ReturnType<PropertyService['create']>): void {
+    this.busy.set(true);
+    this.ref.disableClose = true;
+    propertyRequest
       .pipe(
+        switchMap((property) => {
+          this.createdProperty.set(property);
+          return this.uploadPhotos(property);
+        }),
         takeUntilDestroyed(this.destroyRef),
         finalize(() => {
           this.busy.set(false);
-          this.ref.disableClose = false;
+          this.ref.disableClose = this.createdProperty() !== null;
         }),
       )
       .subscribe({
-        next: (property) => this.ref.close(property),
+        next: (property) => {
+          if (!this.pendingUploads().length) this.ref.close(property);
+        },
         error: (err) =>
           this.error.set(
             err.error?.message ||
               'Chưa lưu được cơ sở. Thông tin bạn nhập vẫn được giữ lại để thử lại.',
           ),
       });
+  }
+
+  private uploadPhotos(property: Property) {
+    const roomIds = new Map(property.rooms.map((room) => [room.roomNumber, room.id]));
+    return from(this.pendingUploads().filter((item) => item.canRetry)).pipe(
+      mergeMap((item) => {
+        const roomId = item.roomNumber === null ? undefined : roomIds.get(item.roomNumber);
+        if (item.roomNumber !== null && !roomId) {
+          this.updateUpload(item, 'Không tìm thấy phòng trong dữ liệu vừa lưu.', false);
+          return of(null);
+        }
+        const upload = roomId
+          ? this.roomService.uploadImages(roomId, item.files)
+          : this.service.uploadImages(property.id, item.files);
+        return upload.pipe(
+          tap(() => this.updateUpload(item)),
+          catchError((error: unknown) => {
+            const response = error instanceof HttpErrorResponse ? error : null;
+            const message = response?.error?.message;
+            if (response && typeof message === 'string' && message) {
+              const canRetry =
+                response.error.code === response.status &&
+                [429, 502, 503].includes(response.status);
+              this.updateUpload(item, message, canRetry);
+            } else {
+              this.updateUpload(
+                item,
+                'Chưa xác nhận được kết quả. Hãy kiểm tra ảnh trước khi tải lại.',
+                false,
+              );
+            }
+            return of(null);
+          }),
+        );
+      }, 2),
+      toArray(),
+      map(() => property),
+    );
+  }
+
+  private updateUpload(item: PhotoUpload, error?: string, canRetry = false): void {
+    this.pendingUploads.update((uploads) =>
+      error
+        ? uploads.map((upload) => (upload === item ? { ...upload, error, canRetry } : upload))
+        : uploads.filter((upload) => upload !== item),
+    );
   }
 }

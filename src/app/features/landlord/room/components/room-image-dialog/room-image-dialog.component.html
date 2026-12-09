@@ -2,9 +2,17 @@
   <div class="dialog-header">
     <div class="header-info">
       <h2 mat-dialog-title>Quản lý hình ảnh phòng</h2>
-      <p class="body-sm text-secondary">{{ data.room.roomTypeName }} • {{ data.room.addressLine }}</p>
+      <p class="body-sm text-secondary">
+        {{ data.room.roomTypeName }} · {{ data.room.addressLine }}
+      </p>
     </div>
-    <button type="button" class="btn-icon" (click)="close()" aria-label="Đóng dialog">
+    <button
+      type="button"
+      class="btn-icon"
+      [disabled]="busy()"
+      (click)="close()"
+      aria-label="Đóng hộp thoại"
+    >
       <span class="material-symbols-outlined">close</span>
     </button>
   </div>
@@ -38,7 +46,9 @@
       <span class="material-symbols-outlined">add_photo_alternate</span>
       <span>{{ busy() ? 'Đang tải lên...' : 'Tải thêm ảnh mới' }}</span>
     </label>
-    <span class="body-sm text-secondary">Tối đa 10 ảnh / lần upload. Định dạng JPG, PNG (tối đa 5MB).</span>
+    <span class="body-sm text-secondary"
+      >Tối đa 10 ảnh / lần upload. Định dạng JPG, PNG (tối đa 5MB).</span
+    >
   </div>
 
   <!-- Images Gallery Grid -->
@@ -47,7 +57,7 @@
       <div class="gallery-item">
         <img
           [src]="imageUtils.toImageSrc(image.url)"
-          alt="Ảnh phòng"
+          [alt]="'Ảnh phòng ' + (i + 1)"
           class="gallery-img"
           loading="lazy"
         />
@@ -67,12 +77,12 @@
     } @empty {
       <div class="empty-gallery">
         <span class="material-symbols-outlined empty-icon">no_photography</span>
-        <p>Phòng này hiện chưa có hình ảnh nào.</p>
+        <p>Phòng này chưa có ảnh.</p>
       </div>
     }
   </div>
 
   <div class="dialog-actions">
-    <button type="button" class="btn-secondary" (click)="close()">Đóng</button>
+    <button type="button" class="btn-secondary" [disabled]="busy()" (click)="close()">Đóng</button>
   </div>
 </div>

@@ -19,7 +19,10 @@ import { PropertyDeleteDialogComponent } from '../../components/property-delete-
 import { PropertyRoomsComponent } from '../../../../../shared/components/property-rooms/property-rooms.component';
 import { RoomFormDialogComponent } from '../../../room/components/room-form-dialog/room-form-dialog.component';
 import { RoomDetailDialogComponent } from '../../../../../shared/components/room-detail-dialog/room-detail-dialog.component';
-import { RoomImageDialogComponent } from '../../../room/components/room-image-dialog/room-image-dialog.component';
+import {
+  RoomImageDialogComponent,
+  RoomImageDialogData,
+} from '../../../room/components/room-image-dialog/room-image-dialog.component';
 import { RoomDeleteDialogComponent } from '../../../room/components/room-delete-dialog/room-delete-dialog.component';
 import { PropertyLocationDialogComponent } from '../../components/property-location-dialog/property-location-dialog.component';
 import { PropertyLocationComponent } from '@shared/components/property-location/property-location.component';
@@ -188,7 +191,7 @@ export class PropertyManagementPageComponent implements OnInit {
     this.dialog
       .open<PropertyEditDialogComponent, Property, Property>(PropertyEditDialogComponent, {
         data: property,
-        width: '680px',
+        width: '820px',
         maxWidth: 'calc(100vw - 24px)',
         maxHeight: '92dvh',
         autoFocus: 'dialog',
@@ -254,11 +257,7 @@ export class PropertyManagementPageComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((changed) => {
         if (changed) {
-          this.success.set(
-            property?.rentalMode === 'WHOLE'
-              ? 'Đã cập nhật thông tin căn nhà.'
-              : 'Đã cập nhật phòng.',
-          );
+          this.success.set('Đã cập nhật phòng.');
           this.load();
         }
       });
@@ -272,7 +271,7 @@ export class PropertyManagementPageComponent implements OnInit {
   }
   images(room: Room): void {
     this.dialog
-      .open(RoomImageDialogComponent, {
+      .open<RoomImageDialogComponent, RoomImageDialogData, boolean>(RoomImageDialogComponent, {
         data: { room },
         width: '720px',
         maxWidth: 'calc(100vw - 24px)',

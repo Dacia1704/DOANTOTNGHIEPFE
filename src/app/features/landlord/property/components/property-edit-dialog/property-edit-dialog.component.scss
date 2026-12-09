@@ -31,6 +31,56 @@
   margin: var(--space-sm) var(--dialog-padding);
 }
 
+.saved-photos-title,
+.section-subtitle {
+  margin: var(--space-md) 0 var(--space-sm);
+  font-size: 0.8rem;
+}
+
+.house-fields .ng-invalid.ng-touched {
+  border-color: var(--error);
+}
+
+.saved-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saved-photo {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.saved-photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius);
+  background: var(--background);
+  border: 1px solid var(--border);
+}
+
+.pending-removal img {
+  opacity: 0.45;
+}
+
+.photo-action {
+  justify-content: center;
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.73rem;
+}
+
+.photo-action .material-symbols-outlined {
+  font-size: 1rem;
+}
+
 @media (max-width: 540px) {
   .form-grid {
     grid-template-columns: minmax(0, 1fr);

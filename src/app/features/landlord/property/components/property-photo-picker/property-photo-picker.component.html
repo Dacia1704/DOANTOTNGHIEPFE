@@ -1,0 +1,65 @@
+<div class="room-photos" role="group" [attr.aria-label]="label()">
+  <div class="photos-heading">
+    <span aria-hidden="true" class="material-symbols-outlined">photo_library</span>
+    <strong>{{ label() }}</strong>
+    <span class="photo-count" aria-live="polite">{{ photos().length }}/{{ photoLimit }} ảnh</span>
+  </div>
+  <input
+    #photoInput
+    type="file"
+    accept="image/jpeg,image/png"
+    multiple
+    hidden
+    [disabled]="disabled()"
+    (change)="choosePhotos(photoInput)"
+  />
+  <div
+    class="photo-drop"
+    [class.dragging]="dragging()"
+    (dragover)="dragOver($event)"
+    (dragleave)="dragging.set(false)"
+    (drop)="dropPhotos($event)"
+  >
+    <span aria-hidden="true" class="material-symbols-outlined drop-icon">add_photo_alternate</span>
+    <div class="drop-copy">
+      <strong>Kéo thả ảnh vào đây</strong>
+      <span>JPEG, PNG · Tối đa 5 MB mỗi ảnh</span>
+    </div>
+    <button
+      type="button"
+      class="btn-secondary photo-select"
+      [disabled]="disabled()"
+      [attr.aria-label]="'Chọn ảnh: ' + label()"
+      (click)="photoInput.click()"
+    >
+      Chọn ảnh
+    </button>
+  </div>
+  @if (photoError()) {
+    <p class="field-error photo-error" role="alert">{{ photoError() }}</p>
+  }
+  @if (photos().length) {
+    <ul class="photo-grid" aria-label="Ảnh đã chọn">
+      @for (photo of photos(); track photo) {
+        <li class="photo-tile">
+          <img
+            #preview
+            [src]="photo.previewUrl"
+            [alt]="photo.file.name"
+            (load)="checkPreview(photo, preview)"
+            (error)="rejectPreview(photo)"
+          />
+          <button
+            type="button"
+            class="photo-remove"
+            [disabled]="disabled()"
+            [attr.aria-label]="'Bỏ ảnh ' + photo.file.name"
+            (click)="removePhoto(photo)"
+          >
+            <span aria-hidden="true" class="material-symbols-outlined">close</span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</div>

@@ -11,7 +11,7 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import { A11yModule } from '@angular/cdk/a11y';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatSidenavModule } from '@angular/material/sidenav';
-import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import {
   NavItem,
@@ -24,7 +24,6 @@ import { SiteHeaderComponent } from '@shared/components/site-header/site-header.
   selector: 'app-dashboard-layout',
   imports: [
     RouterOutlet,
-    RouterLink,
     MatSidenavModule,
     A11yModule,
     NavSidebarComponent,

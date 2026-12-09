@@ -1,0 +1,76 @@
+<div [formGroup]="form()" class="location-fields">
+  @if (provinceError()) {
+    <p class="field-error" role="alert">Không tải được tỉnh/thành phố.</p>
+    <button type="button" class="btn-secondary" (click)="loadProvinces()">Tải lại danh mục</button>
+  }
+  <div class="location-grid">
+    <label>
+      Tỉnh / thành phố
+      <select class="input" formControlName="provinceId" required>
+        <option value="">Chọn tỉnh / thành phố</option>
+        @for (province of provinces(); track province.id) {
+          <option [value]="province.id">{{ province.name }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Phường / xã
+      <select class="input" formControlName="wardId" required>
+        <option value="">{{ loading() ? 'Đang tải phường/xã…' : 'Chọn phường / xã' }}</option>
+        @for (ward of wards(); track ward.id) {
+          <option [value]="ward.id">{{ ward.name }}</option>
+        }
+      </select>
+    </label>
+    <label class="span-all">
+      Địa chỉ cụ thể
+      <input class="input" formControlName="addressLine" maxlength="255" required />
+    </label>
+  </div>
+  @if (wardError()) {
+    <p class="field-error" role="alert">Không tải được phường/xã. Chọn lại tỉnh để thử lại.</p>
+  }
+  @if (pinCleared()) {
+    <p class="field-hint" role="status">
+      Địa chỉ đã đổi. Bạn có thể chọn lại ghim cho địa chỉ mới.
+    </p>
+  }
+  <app-location-picker
+    [latitude]="form().controls.latitude.value"
+    [longitude]="form().controls.longitude.value"
+    [disabled]="disabled()"
+    [addressContext]="
+      form().controls.provinceId.value +
+      '|' +
+      form().controls.wardId.value +
+      '|' +
+      form().controls.addressLine.value
+    "
+    (locationChange)="setLocation($event)"
+    (placeSelected)="usePlaceAddress($event)"
+  />
+  <details>
+    <summary>Nhập tọa độ thủ công</summary>
+    <div class="location-grid">
+      <label
+        >Vĩ độ
+        <input class="input" type="number" formControlName="latitude" min="-90" max="90" step="any"
+      /></label>
+      <label
+        >Kinh độ
+        <input
+          class="input"
+          type="number"
+          formControlName="longitude"
+          min="-180"
+          max="180"
+          step="any"
+      /></label>
+    </div>
+  </details>
+  @if (form().hasError('coordinatePair')) {
+    <p class="field-error" role="alert">
+      Nhập đủ vĩ độ và kinh độ hợp lệ, hoặc xóa cả hai để bỏ ghim.
+    </p>
+  }
+</div>

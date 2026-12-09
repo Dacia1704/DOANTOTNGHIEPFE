@@ -1,9 +1,18 @@
 import { PropertyResponse } from './response/property-response';
 import { Property } from './property.model';
+import { RoomImageResponse } from '../room/response/room-response';
 import { RoomMapper } from '../room/room.mapper';
 import { RoomRentalStatus } from '../room/room.model';
 
 export class PropertyMapper {
+  static imageFromResponse(image: RoomImageResponse) {
+    return {
+      ...image,
+      sortOrder: image.sortOrder ?? 0,
+      createdAt: image.createdAt ? new Date(image.createdAt) : null,
+    };
+  }
+
   static fromResponse(dto: PropertyResponse): Property {
     const rooms = RoomMapper.fromResponseList(dto.rooms ?? []).map((room) => ({
       ...room,
@@ -32,11 +41,7 @@ export class PropertyMapper {
       latitude: dto.latitude ?? null,
       longitude: dto.longitude ?? null,
       amenities: (dto.amenities ?? []).map((a) => ({ ...a, icon: a.icon || 'check_circle' })),
-      images: (dto.images ?? []).map((i) => ({
-        ...i,
-        sortOrder: i.sortOrder ?? 0,
-        createdAt: i.createdAt ? new Date(i.createdAt) : null,
-      })),
+      images: (dto.images ?? []).map(PropertyMapper.imageFromResponse),
       rooms,
       availableCount: rooms.filter((r) => r.bookingAvailability === 'AVAILABLE').length,
       rentedCount: rooms.filter((r) => r.rentalStatus === RoomRentalStatus.RENTED).length,
